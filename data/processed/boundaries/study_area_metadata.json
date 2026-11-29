@@ -1,0 +1,13 @@
+{
+  "boundary_id": "TMK_CC_KGIS_1810",
+  "boundary_name": "Tumakuru City Corporation (Tumkur CC)",
+  "source_organization": "Karnataka Geographic Information System (KGIS) / KSRSAC via samashti/KGIS mirror",
+  "source_url": "https://kgis.ksrsac.in/kgis/downloads.aspx",
+  "collection_date": "2020-07-30",
+  "crs": "EPSG:4326",
+  "geographical_type": "Polygon",
+  "boundary_classification": "Municipal Urban Area (City Corporation)",
+  "verification_status": "VERIFIED_OFFICIAL_GIS",
+  "license": "CC0 1.0 Universal (mirror of public KGIS spatial layer)",
+  "notes": "Extracted from KGIS Town_Boundaries (Administ_2='Tumkur', Administ_3='CC', Administ_1='1810'). Distinct from Tumakuru District and TUDA Local Planning Area."
+}

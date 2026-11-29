@@ -1,0 +1,27 @@
+"""Path and configuration helpers for ChargeMap."""
+
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = PROJECT_ROOT / "data"
+RAW_DATA_DIR = DATA_DIR / "raw"
+RAW_BOUNDARIES_DIR = RAW_DATA_DIR / "boundaries"
+RAW_ROADS_DIR = RAW_DATA_DIR / "roads"
+PROCESSED_DATA_DIR = DATA_DIR / "processed"
+PROCESSED_BOUNDARIES_DIR = PROCESSED_DATA_DIR / "boundaries"
+PROCESSED_ROADS_DIR = PROCESSED_DATA_DIR / "roads"
+GEOCODE_CACHE_PATH = PROCESSED_DATA_DIR / "tumakuru_geocode_cache.json"
+SYNTHETIC_DATA_DIR = DATA_DIR / "synthetic"
+SYNTHETIC_EV_DEMAND_PATH = SYNTHETIC_DATA_DIR / "ev_demand.csv"
+SYNTHETIC_STATIONS_CSV_PATH = SYNTHETIC_DATA_DIR / "charging_stations.csv"
+SYNTHETIC_STATIONS_GEOJSON_PATH = SYNTHETIC_DATA_DIR / "charging_stations.geojson"
+SYNTHETIC_CANDIDATES_CSV_PATH = SYNTHETIC_DATA_DIR / "candidate_sites.csv"
+SYNTHETIC_CANDIDATES_GEOJSON_PATH = SYNTHETIC_DATA_DIR / "candidate_sites.geojson"
+SYNTHETIC_METADATA_PATH = SYNTHETIC_DATA_DIR / "scenario_metadata.json"
+SYNTHETIC_ANCHORS_PATH = SYNTHETIC_DATA_DIR / "hotspot_anchors.json"
+BOUNDARIES_DIR = DATA_DIR / "boundaries"
+SAMPLE_DATA_DIR = DATA_DIR / "sample"
+ASSETS_DIR = PROJECT_ROOT / "assets"
+DOCS_DIR = PROJECT_ROOT / "docs"
+TESTS_DIR = PROJECT_ROOT / "tests"
+STYLES_PATH = ASSETS_DIR / "styles.css"

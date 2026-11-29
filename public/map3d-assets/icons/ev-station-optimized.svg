@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56" fill="none">
+  <defs>
+    <filter id="glow-opt" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="0" stdDeviation="2.6" flood-color="#F5B742" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+  <!-- Double ring: outer dashed gold + inner teal -->
+  <circle cx="24" cy="24" r="20.5" fill="rgba(8,13,18,0.92)" stroke="#F5B742" stroke-width="2.2" stroke-dasharray="5 3" filter="url(#glow-opt)"/>
+  <circle cx="24" cy="24" r="16.5" fill="none" stroke="#00E5B5" stroke-width="1.2" opacity="0.8"/>
+  <!-- Outlined EV Charging Pump -->
+  <rect x="15.5" y="14.5" width="11" height="17.5" rx="2" fill="rgba(245,183,66,0.16)" stroke="#F5B742" stroke-width="1.8"/>
+  <rect x="17.5" y="16.5" width="7" height="4.2" rx="0.7" fill="#F5B742" opacity="0.85"/>
+  <path d="M21.4 22.3 L18.8 26.2 H21 L20.2 29.4 L23 25.4 H20.9 Z" fill="#00E5B5"/>
+  <!-- Cable & plug -->
+  <path d="M26.6 18.5 H29 C30.2 18.5 31 19.3 31 20.5 V26.5 C31 27.7 31.8 28.5 32.8 28.5 C33.7 28.5 34.4 27.8 34.4 26.8 V22.4" stroke="#F5B742" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+  <rect x="32.8" y="19" width="3.2" height="3.5" rx="0.7" fill="#F5B742"/>
+  <path d="M24 52 L19.5 45 H28.5 Z" fill="#F5B742"/>
+</svg>

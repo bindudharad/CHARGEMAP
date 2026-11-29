@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChargeMap — Optimize Workspace</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root { --bg:#070b14; --panel:#0f172a; --border:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --emerald:#10b981; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,-apple-system,sans-serif; min-height:100vh; }
+    nav { display:flex; align-items:center; justify-content:space-between; padding:14px 28px; background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:20; backdrop-filter:blur(10px); }
+    .brand { font-weight:700; font-size:1.1rem; color:#fff; text-decoration:none; }
+    .nav-links { display:flex; gap:18px; flex-wrap:wrap; }
+    .nav-links a { color:var(--muted); text-decoration:none; font-size:0.92rem; padding:6px 10px; border-radius:6px; transition:0.15s; }
+    .nav-links a:hover, .nav-links a.active { color:#fff; background:rgba(56,189,248,0.14); }
+    main { max-width:1280px; margin:0 auto; padding:28px 24px 60px; }
+    .controls { display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-bottom:20px; background:var(--panel); border:1px solid var(--border); padding:16px; border-radius:12px; }
+    input, button.primary { background:#0b1220; color:#fff; border:1px solid var(--border); padding:8px 12px; border-radius:8px; font-size:0.9rem; }
+    button.primary { background:var(--emerald); color:#04101d; font-weight:600; border:none; cursor:pointer; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-bottom:24px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px; }
+    .kpi-label { color:var(--muted); font-size:0.82rem; text-transform:uppercase; letter-spacing:0.05em; }
+    .kpi-val { font-size:1.7rem; font-weight:700; margin-top:6px; color:#fff; }
+    #chart { width:100%; height:440px; background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:8px; }
+    .status { color:var(--muted); font-size:0.88rem; margin-bottom:12px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a class="brand" href="/">⚡ ChargeMap</a>
+    <div class="nav-links">
+      <a href="/">Overview</a>
+      <a href="/map">3D Map</a>
+      <a href="/analyze">Analyze</a>
+      <a href="/optimize" class="active">Optimize</a>
+      <a href="/presentation">Presentation</a>
+    </div>
+  </nav>
+  <main>
+    <div class="controls">
+      <label>Sites to Select (p): <input id="pVal" type="number" min="1" max="15" value="5" style="width:70px"/></label>
+      <label>Service Radius (km): <input id="rVal" type="number" min="0.5" max="10" step="0.5" value="2.5" style="width:80px"/></label>
+      <button class="primary" onclick="runOptimization()">Run PuLP MILP Optimization</button>
+    </div>
+    <div id="status" class="status">Ready to run coverage &amp; PuLP optimization.</div>
+    <div id="kpis" class="grid"></div>
+    <div id="chart"></div>
+  </main>
+  <script>
+    const layoutBase = { paper_bgcolor:'#0f172a', plot_bgcolor:'#0f172a', font:{color:'#e2e8f0'}, margin:{t:40,r:24,b:48,l:56} };
+    async function runOptimization() {
+      const p = parseInt(document.getElementById('pVal').value || '5', 10);
+      const radius_km = parseFloat(document.getElementById('rVal').value || '2.5');
+      const status = document.getElementById('status');
+      status.textContent = 'Solving Maximal Covering Location Problem (PuLP CBC)...';
+      try {
+        const res = await fetch('/api/optimize/integrated', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({ p, radius_km })
+        });
+        const d = await res.json();
+        const cov = d.coverage || {};
+        const opt = d.optimization || {};
+        document.getElementById('kpis').innerHTML = [
+          ['Solver Status', opt.solver_status || 'N/A'],
+          ['Demand Covered', `${opt.covered_demand_pct ?? 0}%`],
+          ['Baseline Coverage', `${cov.coverage_pct ?? 0}%`],
+          ['Selected Sites', (opt.selected_sites || []).length]
+        ].map(([l,v]) => `<div class="card"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div></div>`).join('');
+
+        const sites = opt.selected_sites || [];
+        Plotly.newPlot('chart', [{
+          x: sites.map(s => s.longitude),
+          y: sites.map(s => s.latitude),
+          text: sites.map(s => s.station_name),
+          mode: 'markers+text',
+          textposition: 'top center',
+          type: 'scatter',
+          marker: { color:'#10b981', size:14, symbol:'diamond' }
+        }], { ...layoutBase, title:`Optimal Selected Charging Sites (p=${p}, r=${radius_km} km)`, xaxis:{title:'Longitude'}, yaxis:{title:'Latitude'} });
+        status.textContent = 'Optimization complete.';
+      } catch (err) {
+        status.textContent = 'Error: ' + err.message;
+      }
+    }
+    runOptimization();
+  </script>
+</body>
+</html>

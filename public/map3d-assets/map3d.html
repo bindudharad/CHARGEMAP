@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#080D12" />
+  <title>ChargeMap — 3D EV Infrastructure Intelligence Map (Tumakuru)</title>
+  <link rel="stylesheet" href="/map3d-assets/vendor/maplibre-gl.css" />
+  <link rel="stylesheet" href="/assets/vendor/leaflet.css" />
+  <link rel="stylesheet" href="/map3d-assets/map3d.css" />
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="brand-group">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <rect x="4" y="3" width="11" height="17" rx="2" stroke="#00D9FF" stroke-width="1.8"/>
+          <path d="M10.5 7.5 L7.8 12.2 H10.2 L9.4 16 L12.3 11.2 H9.9 Z" fill="#00E5B5"/>
+          <path d="M15 8 H17.5 C18.6 8 19.5 8.9 19.5 10 V16 C19.5 17 20.2 17.5 21 17.5" stroke="#00E5B5" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">CHARGE<span>MAP</span> · 3D INTELLIGENCE</div>
+        <div class="brand-sub" id="studyAreaMeta">Tumakuru City Corporation · Loading…</div>
+      </div>
+    </div>
+
+    <nav class="mode-tabs" id="modeTabs" aria-label="Map visualization modes">
+      <button class="mode-btn active" data-mode="infrastructure" type="button">3D Infrastructure</button>
+      <button class="mode-btn" data-mode="stations" type="button">Station Intelligence</button>
+      <button class="mode-btn" data-mode="demand" type="button">Demand Heatmap</button>
+      <button class="mode-btn" data-mode="clusters" type="button">Spatial Clusters</button>
+      <button class="mode-btn" data-mode="coverage" type="button">Charging Coverage</button>
+      <button class="mode-btn" data-mode="optimization" type="button">Optimization Results</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button class="icon-btn active" id="btnToggleLayers" type="button" title="Toggle layers & legend panel" aria-expanded="true">Layers</button>
+      <select class="station-jump" id="stationJumpSelect" aria-label="Jump to charging station or candidate">
+        <option value="">Jump to station…</option>
+      </select>
+      <button class="icon-btn active" id="btnView3D" type="button" title="Switch between 3D and 2D view">3D</button>
+      <button class="icon-btn" id="btnResetCamera" type="button" title="Reset camera to Tumakuru study area">Reset</button>
+      <button class="icon-btn" id="btnFullscreen" type="button" title="Toggle fullscreen">Full</button>
+      <a class="pill-link" href="/" title="Back to ChargeMap Overview">↗ <span class="link-text">Overview</span></a>
+      <a class="pill-link" id="streamlitMapLink" href="/workspace/Infrastructure_Map" target="_blank" rel="noopener noreferrer" title="Open classic Folium Infrastructure Map">2D GIS</a>
+    </div>
+  </header>
+
+  <div class="datamode-bar" id="dataModeBar" role="region" aria-label="Dataset mode selector">
+    <div class="datamode-group" role="tablist" aria-label="Active dataset mode">
+      <span class="datamode-label">DATA MODE:</span>
+      <button class="datamode-btn" data-datamode="real_locations" type="button" role="tab" aria-selected="false">
+        <span class="dm-dot dm-real"></span> Mode A · Real Locations
+      </button>
+      <button class="datamode-btn active" data-datamode="real_modelled" type="button" role="tab" aria-selected="true">
+        <span class="dm-dot dm-proxy"></span> Mode B · Real + Modelled Demand
+      </button>
+      <button class="datamode-btn" data-datamode="synthetic" type="button" role="tab" aria-selected="false">
+        <span class="dm-dot dm-syn"></span> Mode C · Synthetic Demo
+      </button>
+    </div>
+    <div class="datamode-pill" id="dataProvenancePill" aria-live="polite">
+      Loading dataset provenance…
+    </div>
+  </div>
+
+  <main class="workspace" id="mapWorkspace">
+    <div id="mapViewport" role="application" aria-label="Interactive 3D EV Infrastructure Map of Tumakuru"></div>
+
+    <div class="status-banner" id="statusBanner" hidden role="status">
+      <span id="statusBannerText"></span>
+    </div>
+
+    <!-- Left Layer Control & Legend Panel -->
+    <aside class="left-drawer" id="leftDrawer" aria-label="Map layers and legend">
+      <div class="drawer-header">
+        <span class="drawer-title">Layers &amp; Legend</span>
+        <button class="close-btn" id="btnCloseLeft" type="button" aria-label="Collapse layers panel">×</button>
+      </div>
+      <div class="drawer-scroll">
+        <div class="drawer-section">
+          <div class="section-label">
+            <span>Network Snapshot</span>
+            <span id="runIdBadge" style="color:var(--teal);"></span>
+          </div>
+          <div class="summary-strip" id="networkSummaryStrip"></div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="section-label">
+            <span>Map Layers</span>
+            <button class="text-action" id="btnResetLayers" type="button">Reset Layers</button>
+          </div>
+          <div class="layer-list" id="layerControlList"></div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="section-label"><span>Active Legend</span></div>
+          <div class="legend-box" id="legendBox"></div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="section-label"><span>Data Provenance</span></div>
+          <div class="provenance-note" id="provenanceBox">Loading provenance…</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mode Summary Floating Card (e.g., Coverage / Optimization / Clusters summary) -->
+    <section class="mode-summary-card" id="modeSummaryCard" hidden aria-live="polite"></section>
+
+    <!-- On-Map Navigation Controls -->
+    <div class="nav-dock" aria-label="Map navigation controls">
+      <div class="nav-cluster">
+        <button class="nav-btn" id="navZoomIn" type="button" title="Zoom in">+</button>
+        <button class="nav-btn" id="navZoomOut" type="button" title="Zoom out">−</button>
+      </div>
+      <div class="nav-cluster">
+        <button class="nav-btn" id="navTiltUp" type="button" title="Tilt camera up (more 3D)"><span class="nav-sub">T+</span></button>
+        <button class="nav-btn" id="navTiltDown" type="button" title="Tilt camera down (flatter)"><span class="nav-sub">T−</span></button>
+        <button class="nav-btn" id="navRotateLeft" type="button" title="Rotate camera left">↺</button>
+        <button class="nav-btn" id="navRotateRight" type="button" title="Rotate camera right">↻</button>
+        <button class="nav-btn" id="navNorth" type="button" title="Reset bearing to North"><span class="nav-sub">N</span></button>
+      </div>
+    </div>
+
+    <!-- Camera Telemetry HUD -->
+    <div class="camera-hud" id="cameraHud" aria-live="off">
+      <span>ENGINE: <b id="hudEngine">MapLibre 3D</b></span>
+      <span>ZOOM: <b id="hudZoom">12.6</b></span>
+      <span>PITCH: <b id="hudPitch">52°</b></span>
+      <span>BEARING: <b id="hudBearing">-16°</b></span>
+      <span id="hudBuildingsWrap">3D BLDGS: <b id="hudBuildings">Checking…</b></span>
+    </div>
+
+    <!-- Hover Tooltip -->
+    <div class="map-tooltip" id="mapTooltip" hidden></div>
+
+    <!-- Right Station / Candidate BI Detail Drawer -->
+    <aside class="detail-drawer" id="detailDrawer" aria-label="Selected station intelligence panel" aria-hidden="true">
+      <div class="detail-head" id="detailHead"></div>
+      <div class="detail-body" id="detailBody"></div>
+    </aside>
+  </main>
+
+  <script src="/map3d-assets/vendor/maplibre-gl.js"></script>
+  <script src="/assets/vendor/leaflet.js"></script>
+  <script src="/map3d-assets/fallback2d.js"></script>
+  <script src="/map3d-assets/map3d.js"></script>
+</body>
+</html>

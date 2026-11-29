@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChargeMap — Analyze Workspace</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root { --bg:#070b14; --panel:#0f172a; --border:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --emerald:#10b981; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,-apple-system,sans-serif; min-height:100vh; }
+    nav { display:flex; align-items:center; justify-content:space-between; padding:14px 28px; background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:20; backdrop-filter:blur(10px); }
+    .brand { font-weight:700; font-size:1.1rem; color:#fff; text-decoration:none; letter-spacing:0.02em; }
+    .nav-links { display:flex; gap:18px; flex-wrap:wrap; }
+    .nav-links a { color:var(--muted); text-decoration:none; font-size:0.92rem; padding:6px 10px; border-radius:6px; transition:0.15s; }
+    .nav-links a:hover, .nav-links a.active { color:#fff; background:rgba(56,189,248,0.14); }
+    main { max-width:1280px; margin:0 auto; padding:28px 24px 60px; }
+    .tabs { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:24px; }
+    .tab-btn { background:var(--panel); color:var(--muted); border:1px solid var(--border); padding:10px 16px; border-radius:8px; cursor:pointer; font-size:0.92rem; }
+    .tab-btn.active { color:#fff; border-color:var(--accent); background:rgba(56,189,248,0.12); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-bottom:24px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px; }
+    .kpi-label { color:var(--muted); font-size:0.82rem; text-transform:uppercase; letter-spacing:0.05em; }
+    .kpi-val { font-size:1.7rem; font-weight:700; margin-top:6px; color:#fff; }
+    .controls { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:20px; }
+    select, input, button.primary { background:#0b1220; color:#fff; border:1px solid var(--border); padding:8px 12px; border-radius:8px; font-size:0.9rem; }
+    button.primary { background:var(--accent); color:#04101d; font-weight:600; border:none; cursor:pointer; }
+    #chart { width:100%; height:440px; background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:8px; }
+    .status { color:var(--muted); font-size:0.88rem; margin-bottom:12px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a class="brand" href="/">⚡ ChargeMap</a>
+    <div class="nav-links">
+      <a href="/">Overview</a>
+      <a href="/map">3D Map</a>
+      <a href="/analyze" class="active">Analyze</a>
+      <a href="/optimize">Optimize</a>
+      <a href="/presentation">Presentation</a>
+    </div>
+  </nav>
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('demand', this)">Demand Analysis</button>
+      <button class="tab-btn" onclick="switchTab('distance', this)">Distance &amp; Similarity</button>
+      <button class="tab-btn" onclick="switchTab('clustering', this)">Spatial Clustering</button>
+      <button class="tab-btn" onclick="switchTab('quality', this)">Data Quality &amp; Sources</button>
+    </div>
+    <div id="controls" class="controls"></div>
+    <div id="status" class="status">Loading analytics...</div>
+    <div id="kpis" class="grid"></div>
+    <div id="chart"></div>
+  </main>
+  <script>
+    const layoutBase = { paper_bgcolor:'#0f172a', plot_bgcolor:'#0f172a', font:{color:'#e2e8f0'}, margin:{t:40,r:24,b:48,l:56} };
+    function setKpis(items) {
+      document.getElementById('kpis').innerHTML = items.map(([l,v]) =>
+        `<div class="card"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div></div>`
+      ).join('');
+    }
+    async function switchTab(tab, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const ctrl = document.getElementById('controls');
+      const status = document.getElementById('status');
+      ctrl.innerHTML = '';
+      status.textContent = 'Running Python analysis...';
+      try {
+        if (tab === 'demand') {
+          const res = await fetch('/api/analyze/demand');
+          const d = await res.json();
+          setKpis([['Demand Zones', d.total_zones], ['Total Demand Score', d.total_demand_score], ['Mean Demand Score', d.mean_demand_score]]);
+          Plotly.newPlot('chart', [{ x: d.histogram_values, type:'histogram', marker:{color:'#38bdf8'} }], { ...layoutBase, title:'EV Demand Score Distribution', xaxis:{title:'Demand Score'}, yaxis:{title:'Zone Count'} });
+          status.textContent = 'Demand analysis complete.';
+        } else if (tab === 'distance') {
+          const res = await fetch('/api/analyze/distance-similarity', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({metric:'euclidean'}) });
+          const d = await res.json();
+          setKpis([['Stations', d.station_count], ['Mean Nearest (km)', d.mean_nearest_km], ['Min Nearest (km)', d.min_nearest_km], ['Max Nearest (km)', d.max_nearest_km]]);
+          Plotly.newPlot('chart', [{ x: d.stations.map(s=>s.name), y: d.stations.map(s=>s.nearest_km), type:'bar', marker:{color:'#10b981'} }], { ...layoutBase, title:'Nearest-Neighbor Station Distance (km)', yaxis:{title:'Distance (km)'} });
+          status.textContent = 'Distance & similarity analysis complete.';
+        } else if (tab === 'clustering') {
+          ctrl.innerHTML = `<label>Clusters (k): <input id="kVal" type="number" min="2" max="10" value="4" style="width:70px"/></label><button class="primary" onclick="runClustering()">Run K-Means</button>`;
+          await runClustering();
+        } else if (tab === 'quality') {
+          const res = await fetch('/api/analyze/data-quality');
+          const d = await res.json();
+          setKpis(d.sources.map(s => [s.name, `${s.records} (${s.status})`]));
+          Plotly.newPlot('chart', [{ x: d.sources.map(s=>s.name), y: d.sources.map(s=>s.records), type:'bar', marker:{color:'#818cf8'} }], { ...layoutBase, title:'Verified & Modelled Data Sources' });
+          status.textContent = 'Data quality audit loaded.';
+        }
+      } catch (err) {
+        status.textContent = 'Error: ' + err.message;
+      }
+    }
+    async function runClustering() {
+      const k = parseInt(document.getElementById('kVal')?.value || '4', 10);
+      const status = document.getElementById('status');
+      status.textContent = `Running K-Means (k=${k})...`;
+      const res = await fetch('/api/analyze/clustering', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({k}) });
+      const d = await res.json();
+      setKpis([['Clusters (k)', d.k], ['Silhouette Score', d.silhouette_score], ['Sampled Points', d.points.length]]);
+      Plotly.newPlot('chart', [{
+        x: d.points.map(p=>p.longitude),
+        y: d.points.map(p=>p.latitude),
+        mode:'markers',
+        type:'scatter',
+        marker:{ color: d.points.map(p=>p.cluster), colorscale:'Viridis', size:7 }
+      }], { ...layoutBase, title:`Spatial Demand Clusters (k=${d.k})`, xaxis:{title:'Longitude'}, yaxis:{title:'Latitude'} });
+      status.textContent = 'Spatial clustering complete.';
+    }
+    switchTab('demand');
+  </script>
+</body>
+</html>

@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#04080f" />
+  <title>ChargeMap — Find the Demand. Measure the Distance. Place Chargers Smarter.</title>
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=20261129" />
+  <link rel="stylesheet" href="/assets/vendor/leaflet.css?v=20261129" />
+  <link rel="stylesheet" href="/assets/overview.css?v=20261129" />
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- SIMPLIFIED STICKY NAVIGATION -->
+  <header class="cm-topbar" id="topbar">
+    <div class="cm-topbar-inner">
+      <a class="cm-brand" href="#overview" aria-label="ChargeMap Home">
+        <span class="cm-brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </span>
+        <span class="cm-brand-name">CHARGEMAP</span>
+      </a>
+
+      <nav class="cm-nav" id="navLinks" aria-label="Primary navigation">
+        <a class="active" href="#overview">Overview</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#explore-map">Explore Map</a>
+        <a href="#results">Results</a>
+      </nav>
+
+      <div class="cm-nav-actions">
+        <button class="pres-toggle" id="presToggleBtn" type="button" aria-pressed="false" title="Switch to classroom projector Presentation View">
+          <span class="pres-dot" aria-hidden="true"></span>
+          <span class="pres-text">Presentation View</span>
+        </button>
+        <a class="cm-btn cm-btn-primary cm-btn-nav" href="/map">OPEN CHARGEMAP</a>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- SECTION 1 — HERO -->
+    <section class="hero-section" id="overview">
+      <div class="hero-visual" aria-hidden="true">
+        <canvas id="hero3d"></canvas>
+      </div>
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="hero-badge">
+            <span class="hero-badge-dot" aria-hidden="true"></span>
+            <span>EV Charging Spatial Planning · Tumakuru Pilot</span>
+          </div>
+
+          <h1 class="hero-title">
+            FIND THE <span class="accent">DEMAND.</span><br />
+            MEASURE THE <span class="accent">DISTANCE.</span><br />
+            PLACE CHARGERS <span class="accent">SMARTER.</span>
+          </h1>
+
+          <p class="hero-desc">
+            An intelligent platform that helps identify EV charging needs and choose better locations for new charging stations.
+          </p>
+
+          <div class="hero-actions">
+            <a class="cm-btn cm-btn-primary cm-btn-lg" href="/map">EXPLORE CHARGEMAP &rarr;</a>
+            <a class="cm-btn cm-btn-lg" href="/presentation">START PRESENTATION</a>
+          </div>
+        </div>
+
+        <div class="hero-stats" aria-label="Key project summary statistics">
+          <div class="hero-stat-card">
+            <div class="hero-stat-val teal">64.12 km&sup2;</div>
+            <div class="hero-stat-label">Tumakuru Study Area</div>
+            <div class="hero-stat-tag">Verified KGIS Boundary &middot; 315 Grid Cells</div>
+          </div>
+          <div class="hero-stat-card">
+            <div class="hero-stat-val amber">12 Existing &middot; 40 Candidates</div>
+            <div class="hero-stat-label">Demonstration Network</div>
+            <div class="hero-stat-tag">Synthetic Demo Dataset (Seed 42)</div>
+          </div>
+          <div class="hero-stat-card">
+            <div class="hero-stat-val cyan">72.2% &rarr; 94.3%</div>
+            <div class="hero-stat-label">Demand Coverage Gain</div>
+            <div class="hero-stat-tag">Live Optimization (+3 New Stations)</div>
+          </div>
+        </div>
+
+        <p class="hero-disclaimer secondary-detail">
+          <strong>Data Transparency:</strong> Tumakuru boundary and road network come from verified KGIS and OpenStreetMap GIS layers. Charging stations, candidate sites, and demand scores are a reproducible synthetic demonstration dataset (Seed 42).
+        </p>
+      </div>
+    </section>
+
+    <!-- SECTION 2 — THE PROBLEM -->
+    <section class="section-block" id="problem">
+      <div class="wrap">
+        <div class="section-header reveal-item">
+          <div class="section-kicker">The Challenge</div>
+          <h2 class="section-title">Why Smarter EV Charger Placement Matters</h2>
+          <p class="section-subtitle">
+            Growing cities need charging infrastructure placed where drivers actually live, commute, and park.
+          </p>
+        </div>
+
+        <div class="problem-grid">
+          <article class="problem-card reveal-item">
+            <div class="problem-icon" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+              </svg>
+            </div>
+            <h3>Rising EV Charging Demand</h3>
+            <p>More electric two-wheelers, autos, and cars on urban roads are rapidly increasing daily charging demand across neighborhoods.</p>
+          </article>
+
+          <article class="problem-card reveal-item">
+            <div class="problem-icon" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="8.5" cy="9.5" r="1.5" fill="currentColor"></circle>
+                <circle cx="11.5" cy="8" r="1.5" fill="currentColor"></circle>
+                <circle cx="9.5" cy="12.5" r="1.5" fill="currentColor"></circle>
+                <path d="M15 15l4 4"></path>
+              </svg>
+            </div>
+            <h3>Uneven Station Distribution</h3>
+            <p>Existing chargers often cluster around central commercial zones, leaving residential and outer transit corridors underserved.</p>
+          </article>
+
+          <article class="problem-card reveal-item">
+            <div class="problem-icon" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+            </div>
+            <h3>Need for Better Locations</h3>
+            <p>With limited budgets, planners need clear spatial evidence to place each new station where it closes the largest access gaps.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3 — HOW CHARGEMAP WORKS -->
+    <section class="section-block alt" id="workflow">
+      <div class="wrap">
+        <div class="section-header reveal-item">
+          <div class="section-kicker">Step-by-Step Method</div>
+          <h2 class="section-title">How ChargeMap Works</h2>
+          <p class="section-subtitle">
+            Five connected spatial analysis stages turn city maps into clear, data-backed station recommendations.
+          </p>
+        </div>
+
+        <div class="workflow-shell">
+          <svg class="workflow-connector" viewBox="0 0 1200 44" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="workflowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#00e5ff" />
+                <stop offset="100%" stop-color="#2dd4bf" />
+              </linearGradient>
+            </defs>
+            <path class="workflow-path-bg" d="M 120 22 L 1080 22" />
+            <path class="workflow-path-active" d="M 120 22 L 1080 22" />
+            <circle cx="120" cy="22" r="8" fill="#00e5ff" />
+            <circle cx="360" cy="22" r="8" fill="#00e5ff" />
+            <circle cx="600" cy="22" r="8" fill="#14b8a6" />
+            <circle cx="840" cy="22" r="8" fill="#14b8a6" />
+            <circle cx="1080" cy="22" r="8" fill="#2dd4bf" />
+          </svg>
+
+          <div class="workflow-grid">
+            <article class="workflow-step reveal-item">
+              <div class="step-num">01</div>
+              <h3>Define the Study Area</h3>
+              <p>Map the verified Tumakuru municipal boundary and divide the city into 315 uniform 500 m grid cells.</p>
+            </article>
+
+            <article class="workflow-step reveal-item">
+              <div class="step-num">02</div>
+              <h3>Understand Potential Demand</h3>
+              <p>Score each grid cell using population, commercial activity, road access, and EV demand indicators.</p>
+            </article>
+
+            <article class="workflow-step reveal-item">
+              <div class="step-num">03</div>
+              <h3>Analyse Geographic Accessibility</h3>
+              <p>Measure straight-line Haversine distances from every grid cell to its nearest existing charging station.</p>
+            </article>
+
+            <article class="workflow-step reveal-item">
+              <div class="step-num">04</div>
+              <h3>Identify Coverage Gaps</h3>
+              <p>Highlight underserved neighborhoods beyond the 2.0 km service radius and group demand into 4 spatial clusters.</p>
+            </article>
+
+            <article class="workflow-step reveal-item">
+              <div class="step-num">05</div>
+              <h3>Optimize Charging Locations</h3>
+              <p>Run mathematical location optimization to select the best new candidate sites for maximum demand coverage.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4 — CORE CAPABILITIES -->
+    <section class="section-block" id="capabilities">
+      <div class="wrap">
+        <div class="section-header reveal-item">
+          <div class="section-kicker">Platform Modules</div>
+          <h2 class="section-title">Core Capabilities</h2>
+          <p class="section-subtitle">
+            Explore five focused tools built for clear geographic analysis and live classroom demonstration.
+          </p>
+        </div>
+
+        <div class="cap-grid">
+          <article class="cap-card reveal-item">
+            <div class="cap-icon" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+                <line x1="9" y1="3" x2="9" y2="18"></line>
+                <line x1="15" y1="6" x2="15" y2="21"></line>
+              </svg>
+            </div>
+            <h3>Geographic Intelligence</h3>
+            <p>Interactive 3D and 2D city mapping with verified Tumakuru municipal boundaries, road context, and 500 m spatial grid cells.</p>
+            <a class="cap-link" href="/map">Open 3D Map &rarr;</a>
+          </article>
+
+          <article class="cap-card reveal-item">
+            <div class="cap-icon" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+            </div>
+            <h3>EV Demand Analysis</h3>
+            <p>Interactive weighted scoring that ranks high, medium, and low demand zones across every neighborhood in the study area.</p>
+            <a class="cap-link" href="/analyze">Open Demand Studio &rarr;</a>
+          </article>
+
+          <article class="cap-card reveal-item">
+            <div class="cap-icon" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="6" cy="18" r="3"></circle>
+                <circle cx="18" cy="6" r="3"></circle>
+                <path d="M8.5 15.5L15.5 8.5"></path>
+              </svg>
+            </div>
+            <h3>Distance and Similarity</h3>
+            <p>Compute real geographic distances to nearby chargers and compare zones with similar urban demand profiles.</p>
+            <a class="cap-link" href="/analyze?tab=similarity">Inspect Accessibility &rarr;</a>
+          </article>
+
+          <article class="cap-card reveal-item">
+            <div class="cap-icon" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="8" cy="8" r="3"></circle>
+                <circle cx="17" cy="9" r="3"></circle>
+                <circle cx="12" cy="17" r="3"></circle>
+                <path d="M10.5 9.5l4-0.5M9.5 10.8l1.6 3.5M15.4 11.4l-2 3.2"></path>
+              </svg>
+            </div>
+            <h3>Spatial Clustering</h3>
+            <p>Group city cells into distinct demand clusters so planners can spot underserved corridors at a glance.</p>
+            <a class="cap-link" href="/analyze?tab=clustering">View Clusters &rarr;</a>
+          </article>
+
+          <article class="cap-card reveal-item">
+            <div class="cap-icon" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="12" cy="12" r="4"></circle>
+                <line x1="12" y1="2" x2="12" y2="5"></line>
+                <line x1="12" y1="19" x2="12" y2="22"></line>
+                <line x1="2" y1="12" x2="5" y2="12"></line>
+                <line x1="19" y1="12" x2="22" y2="12"></line>
+              </svg>
+            </div>
+            <h3>Optimal Charger Placement</h3>
+            <p>Adjust station budget and service radius to run live optimization and recommend the highest-impact sites.</p>
+            <a class="cap-link" href="/optimize">Run Optimizer &rarr;</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5 — EXPLORE TUMAKURU -->
+    <section class="section-block alt" id="explore-map">
+      <div class="wrap">
+        <div class="section-header reveal-item">
+          <div class="section-kicker">Interactive City Showcase</div>
+          <h2 class="section-title">Explore Tumakuru</h2>
+          <p class="section-subtitle">
+            Inspect the verified Tumakuru study boundary, demand grid, existing stations, and recommended new locations.
+          </p>
+        </div>
+
+        <div class="map-showcase">
+          <div class="map-stage reveal-item">
+            <div class="map-toolbar" role="group" aria-label="Map layer visibility">
+              <label class="map-toggle-pill"><input type="checkbox" id="toggleBoundary" checked /> Boundary</label>
+              <label class="map-toggle-pill"><input type="checkbox" id="toggleGrid" checked /> Demand Grid</label>
+              <label class="map-toggle-pill"><input type="checkbox" id="toggleStations" checked /> Existing (12)</label>
+              <label class="map-toggle-pill"><input type="checkbox" id="toggleCandidates" checked /> Candidates (40)</label>
+              <label class="map-toggle-pill"><input type="checkbox" id="toggleOptimal" checked /> Recommended (3)</label>
+            </div>
+
+            <div class="map-canvas-wrap">
+              <div id="tumakuruMapPreview" aria-label="Interactive Tumakuru EV charging study area map"></div>
+              <div class="map-offline-notice" id="tileOfflineNotice" hidden>
+                Offline mode: base map tiles unavailable, showing verified KGIS boundary and layers.
+              </div>
+            </div>
+
+            <div class="map-legend-bar" aria-label="Map symbol legend">
+              <span class="legend-item"><span class="legend-swatch boundary"></span> Study Boundary (KGIS)</span>
+              <span class="legend-item"><span class="legend-swatch demand-high"></span> High Demand Cells</span>
+              <span class="legend-item"><span class="legend-swatch station"></span> Existing Station (Synthetic)</span>
+              <span class="legend-item"><span class="legend-swatch candidate"></span> Candidate Site (Synthetic)</span>
+              <span class="legend-item"><span class="legend-swatch optimal"></span> Recommended Site (Live MILP)</span>
+            </div>
+          </div>
+
+          <aside class="map-side-panel reveal-item">
+            <div>
+              <h3>Tumakuru Study Area</h3>
+              <p>Click any grid cell or station symbol on the map to inspect demand level and distance to the nearest charger.</p>
+            </div>
+
+            <div class="map-facts">
+              <div class="map-fact-row">
+                <span class="map-fact-label">Verified Study Area</span>
+                <span class="map-fact-val">64.12 km&sup2;</span>
+              </div>
+              <div class="map-fact-row">
+                <span class="map-fact-label">High-Demand Grid Cells</span>
+                <span class="map-fact-val">137 / 315</span>
+              </div>
+              <div class="map-fact-row">
+                <span class="map-fact-label">Recommended New Sites</span>
+                <span class="map-fact-val">+3 Sites</span>
+              </div>
+            </div>
+
+            <div class="map-inspector-box" id="cellInspectorBox" aria-live="polite">
+              Loading live Tumakuru spatial layers&hellip;
+            </div>
+
+            <a class="cm-btn cm-btn-primary cm-btn-lg" href="/map" style="width:100%;">
+              EXPLORE THE INTERACTIVE MAP &rarr;
+            </a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6 — THE RESULT -->
+    <section class="section-block" id="results">
+      <div class="wrap">
+        <div class="section-header reveal-item">
+          <div class="section-kicker">Measured Analytical Outcome</div>
+          <h2 class="section-title">The Result</h2>
+          <p class="section-subtitle">
+            Adding 3 optimized charging stations dramatically reduces underserved areas within a 2.0 km radius.
+          </p>
+        </div>
+
+        <div class="kpi-grid">
+          <article class="kpi-card reveal-item">
+            <div class="kpi-value teal" data-count-target="64.12" data-count-decimals="2" data-count-suffix=" km²">64.12 km&sup2;</div>
+            <div class="kpi-label">Tumakuru Study Area</div>
+            <div class="kpi-source">Geographical measurement &middot; Verified KGIS boundary (315 cells)</div>
+          </article>
+
+          <article class="kpi-card reveal-item">
+            <div class="kpi-value" data-count-target="72.24" data-count-decimals="2" data-count-suffix="%">72.24%</div>
+            <div class="kpi-label">Baseline Demand Coverage</div>
+            <div class="kpi-source">Synthetic demo network &middot; 12 existing stations (217 / 315 cells)</div>
+          </article>
+
+          <article class="kpi-card reveal-item">
+            <div class="kpi-value cyan" data-count-target="94.33" data-count-decimals="2" data-count-suffix="%">94.33%</div>
+            <div class="kpi-label">Optimized Demand Coverage</div>
+            <div class="kpi-source">Calculated result &middot; +3 new stations (298 / 315 cells)</div>
+          </article>
+
+          <article class="kpi-card reveal-item">
+            <div class="kpi-value amber" data-count-target="22.09" data-count-decimals="2" data-count-prefix="+" data-count-suffix="%">+22.09%</div>
+            <div class="kpi-label">Demand Coverage Gain</div>
+            <div class="kpi-source">+81 newly covered cells &middot; Solved in 31.8 ms</div>
+          </article>
+        </div>
+
+        <div class="comparison-card reveal-item">
+          <div class="comparison-head">
+            <h3>Before vs. After Optimization Comparison</h3>
+            <span class="comparison-meta">Service Radius: 2.0 km &middot; Budget: 3 New Stations</span>
+          </div>
+
+          <div class="comp-bars">
+            <div class="comp-row">
+              <div class="comp-row-top">
+                <span>Demand Coverage — Baseline (12 Synthetic Existing Stations)</span>
+                <span class="comp-row-val">72.24%</span>
+              </div>
+              <div class="comp-track" role="img" aria-label="Baseline demand coverage 72.24 percent">
+                <div class="comp-fill baseline" style="width:72.24%;"></div>
+              </div>
+            </div>
+
+            <div class="comp-row">
+              <div class="comp-row-top">
+                <span>Demand Coverage — After ChargeMap Optimization (+3 Recommended Sites)</span>
+                <span class="comp-row-val" style="color:var(--cyan);">94.33%</span>
+              </div>
+              <div class="comp-track" role="img" aria-label="Optimized demand coverage 94.33 percent">
+                <div class="comp-fill optimized" style="width:94.33%;"></div>
+              </div>
+            </div>
+
+            <div class="comp-row">
+              <div class="comp-row-top">
+                <span>Grid Cell Coverage — Baseline (217 cells) vs. Optimized (298 of 315 cells)</span>
+                <span class="comp-row-val" style="color:var(--teal-bright);">68.9% &rarr; 94.6%</span>
+              </div>
+              <div class="comp-track" role="img" aria-label="Optimized grid cell coverage 94.6 percent">
+                <div class="comp-fill optimized" style="width:94.60%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="provenance-note">
+            <strong>Important Academic Prototype Note:</strong> Geographical area (64.12 km&sup2;) and municipal boundary come from verified KGIS data. Existing stations (12), candidate sites (40), and demand scores are synthetic demonstration inputs (Seed 42). Coverage improvements are live mathematical outputs computed on the demonstration dataset and do not represent real-world utility deployment measurements.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 7 — FINAL CALL TO ACTION -->
+    <section class="cta-section" id="cta">
+      <div class="wrap reveal-item">
+        <h2 class="cta-title">
+          PLAN BETTER. <span class="accent">PLACE SMARTER.</span><br />
+          BUILD BETTER EV ACCESS.
+        </h2>
+        <p class="cta-sub">
+          Launch the interactive 3D map, inspect neighborhood demand, and test live charger placement scenarios.
+        </p>
+        <a class="cm-btn cm-btn-primary cm-btn-lg" href="/map">OPEN CHARGEMAP &rarr;</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- SECTION 8 — SIMPLE FOOTER -->
+  <footer class="cm-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <a class="cm-brand" href="#overview">
+            <span class="cm-brand-mark" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+            </span>
+            <span class="cm-brand-name">CHARGEMAP</span>
+          </a>
+          <p class="footer-desc">
+            Spatial decision-support prototype for EV charging demand analysis, accessibility measurement, and optimal station placement.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Navigation</h3>
+          <div class="footer-links">
+            <a href="#overview">Overview</a>
+            <a href="#workflow">How It Works</a>
+            <a href="#explore-map">Explore Tumakuru</a>
+            <a href="/map">Interactive 3D Map</a>
+            <a href="/analyze">Analytics Studio</a>
+            <a href="/optimize">Optimization Studio</a>
+            <a href="/presentation">Presentation Mode</a>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Study Area &amp; Disclaimer</h3>
+          <p class="footer-meta">
+            <strong>Study Area:</strong> Tumakuru City Corporation (Tumkur CC) (64.12 km&sup2; verified KGIS municipal boundary).<br /><br />
+            <strong>Academic Prototype:</strong> Uses verified geographic boundaries with synthetic EV charging demonstration data (Seed 42) for classroom seminar evaluation. Technical architecture and integrity checks are available in the <a href="/analyze?tab=integrity" style="color:var(--cyan);text-decoration:underline;">Analytics Studio</a>.
+          </p>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 ChargeMap &middot; Academic Geospatial Prototype</span>
+        <button class="back-top-btn" id="backToTopBtn" type="button">Back to Top &uarr;</button>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/assets/vendor/three.min.js?v=20261129"></script>
+  <script src="/assets/vendor/leaflet.js?v=20261129"></script>
+  <script src="/assets/hero_scene.js?v=20261129"></script>
+  <script src="/assets/map_preview.js?v=20261129"></script>
+  <script src="/assets/scroll_animations.js?v=20261129"></script>
+</body>
+</html>

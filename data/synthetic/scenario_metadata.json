@@ -1,0 +1,43 @@
+{
+  "project_name": "CHARGEMAP",
+  "scenario_id": "TMK_SYN_500M_SEED42_UNEVEN_COVERAGE",
+  "geographical_area": "Tumakuru City Corporation (Tumkur CC)",
+  "boundary_status": "VERIFIED_OFFICIAL_GIS",
+  "boundary_source": "Karnataka Geographic Information System (KGIS) / KSRSAC via samashti/KGIS mirror",
+  "grid_size_m": 500,
+  "number_of_grid_cells": 315,
+  "number_of_demand_records": 315,
+  "number_of_charging_stations": 12,
+  "number_of_candidate_locations": 40,
+  "high_demand_cells": 137,
+  "medium_demand_cells": 132,
+  "low_demand_cells": 46,
+  "random_seed": 42,
+  "demand_weights": {
+    "ev_demand_proxy": 0.4,
+    "population_proxy": 0.3,
+    "commercial_activity": 0.2,
+    "road_accessibility": 0.1
+  },
+  "demand_weights_normalized": false,
+  "demand_category_thresholds": {
+    "low_below": 35.0,
+    "medium_below": 65.0,
+    "high_at_or_above": 65.0
+  },
+  "station_distribution_scenario": "uneven_coverage",
+  "used_road_network_reference": true,
+  "generation_timestamp": "2026-11-28T04:01:43.144728+00:00",
+  "generator_version": "0.3.0",
+  "data_origin": "SYNTHETIC",
+  "assumptions": [
+    "All EV demand, population, and activity indicators are synthetic 0-100 spatial proxies generated via distance-decay from 5 synthetic hotspot anchors.",
+    "Existing charging stations and operator names are synthetic demonstration points; in 'uneven_coverage' mode they intentionally cluster near Anchor 1 while leaving Anchor 2 underserved.",
+    "Candidate locations are demonstration points aligned to grid cells and optional OSM roads with land_feasibility='UNKNOWN' and grid_feasibility='UNKNOWN'."
+  ],
+  "limitations": [
+    "Demand scores represent a synthetic planning priority index, not measured EV charging loads or official vehicle forecasts.",
+    "Synthetic charging stations do not reflect actual operational EVSE installations in Tumakuru.",
+    "Candidate sites are not legally vetted, parcel-verified, or grid-interconnection approved construction locations."
+  ]
+}

@@ -1,0 +1,31 @@
+# Python & virtual environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secrets & local environment overrides
+.env
+*.pem
+*.key
+.streamlit/secrets.toml
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Runtime caches & temporary outputs
+*.log
+*.tmp
+data/processed/*.geojson
+data/processed/*.csv
+
+.vercel

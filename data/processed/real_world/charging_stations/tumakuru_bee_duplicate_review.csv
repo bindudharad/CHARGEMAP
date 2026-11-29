@@ -1,0 +1,5 @@
+record_a_id,record_b_id,operator_a,operator_b,distance_m,operator_similarity,review_reason
+BEE_2025_0010,BEE_2025_0070,HPCL,UJOY,122.8,0.0,Nearby records within review radius; verify whether co-located or distinct premises.
+BEE_2025_0020,BEE_2025_0070,HPCL,UJOY,133.1,0.0,Nearby records within review radius; verify whether co-located or distinct premises.
+BEE_2025_0034,BEE_2025_0078,IOCL,BPCL,116.3,0.5,Nearby records within review radius; verify whether co-located or distinct premises.
+BEE_2025_0053,BEE_2025_0070,REIL,UJOY,126.5,0.0,Nearby records within review radius; verify whether co-located or distinct premises.

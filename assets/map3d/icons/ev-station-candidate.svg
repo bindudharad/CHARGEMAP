@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="52" viewBox="0 0 44 52" fill="none">
+  <!-- Proposed Candidate: Chartreuse (#D0CF4E) Outlined Charging Pump + Dashed Ring -->
+  <circle cx="22" cy="22" r="18.5" fill="#141916" stroke="#D0CF4E" stroke-width="1.9" stroke-dasharray="4 3"/>
+  <rect x="14" y="13" width="10.5" height="16.5" rx="2" fill="none" stroke="#D0CF4E" stroke-width="1.8"/>
+  <rect x="16" y="15" width="6.5" height="4" rx="0.6" fill="rgba(208,207,78,0.22)" stroke="#D0CF4E" stroke-width="1.1"/>
+  <path d="M19.6 20.8 L17.3 24.4 H19.2 L18.6 27.3 L21.1 23.6 H19.2 Z" fill="#D0CF4E"/>
+  <path d="M24.6 17 H26.8 C28 17 28.8 17.8 28.8 19 V24.8 C28.8 26 29.5 26.8 30.5 26.8 C31.4 26.8 32 26.1 32 25.1 V20.8" stroke="#4CBB17" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="30.5" y="17.5" width="3" height="3.2" rx="0.7" fill="none" stroke="#4CBB17" stroke-width="1.4"/>
+  <path d="M22 47 L18.5 41.5 H25.5 Z" fill="#D0CF4E"/>
+</svg>

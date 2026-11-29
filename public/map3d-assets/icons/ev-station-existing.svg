@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="52" viewBox="0 0 44 52" fill="none">
+  <defs>
+    <filter id="glow-existing" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#00D9FF" flood-opacity="0.55"/>
+    </filter>
+    <linearGradient id="bg-existing" x1="6" y1="4" x2="38" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#132634"/>
+      <stop offset="100%" stop-color="#080D12"/>
+    </linearGradient>
+  </defs>
+  <!-- Base shadow / anchor pointer -->
+  <path d="M22 49 L16 39 H28 Z" fill="#00D9FF" opacity="0.9"/>
+  <!-- Outer badge -->
+  <circle cx="22" cy="22" r="18" fill="url(#bg-existing)" stroke="#00D9FF" stroke-width="2.2" filter="url(#glow-existing)"/>
+  <!-- EV Charging Pump Silhouette -->
+  <rect x="13.5" y="12.5" width="11" height="17.5" rx="2" fill="#00D9FF"/>
+  <rect x="15.5" y="14.5" width="7" height="4.5" rx="0.8" fill="#080D12"/>
+  <!-- Lightning bolt inside pump -->
+  <path d="M19.8 20.5 L16.8 24.8 H19.2 L18.3 28.4 L21.4 23.9 H19.0 Z" fill="#080D12"/>
+  <!-- Pump base -->
+  <rect x="12" y="29.5" width="14" height="2" rx="1" fill="#00E5B5"/>
+  <!-- Cable & electric plug -->
+  <path d="M24.5 16.5 H26.8 C28.1 16.5 29 17.4 29 18.7 V25.2 C29 26.5 29.8 27.3 30.8 27.3 C31.8 27.3 32.5 26.5 32.5 25.4 V20.5" stroke="#00E5B5" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+  <rect x="30.8" y="16.8" width="3.4" height="3.8" rx="0.8" fill="#00E5B5"/>
+  <line x1="31.7" y1="15.2" x2="31.7" y2="16.8" stroke="#F4F8FA" stroke-width="1.2" stroke-linecap="round"/>
+  <line x1="33.3" y1="15.2" x2="33.3" y2="16.8" stroke="#F4F8FA" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

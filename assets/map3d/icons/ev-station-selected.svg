@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56" fill="none">
+  <!-- Selected EV Station: Lime Green (#C0FF01) Prominent Highlight + Kelly Green (#4CBB17) Pump -->
+  <circle cx="24" cy="24" r="21.5" fill="rgba(192,255,1,0.10)" stroke="#C0FF01" stroke-width="1.8"/>
+  <circle cx="24" cy="24" r="18" fill="#141916" stroke="#4CBB17" stroke-width="2.2"/>
+  <path d="M24 52 L18 42 H30 Z" fill="#C0FF01"/>
+  <rect x="15.5" y="14" width="11" height="17.5" rx="2" fill="#4CBB17"/>
+  <rect x="17.5" y="16" width="7" height="4.5" rx="0.8" fill="#0D110E"/>
+  <path d="M21.8 22 L18.8 26.3 H21.2 L20.3 29.8 L23.4 25.4 H21.0 Z" fill="#C0FF01"/>
+  <rect x="14" y="31" width="14" height="2" rx="1" fill="#C0FF01"/>
+  <path d="M26.5 18 H28.8 C30.1 18 31 18.9 31 20.2 V26.6 C31 27.9 31.8 28.7 32.8 28.7 C33.8 28.7 34.5 27.9 34.5 26.8 V22" stroke="#C0FF01" stroke-width="1.8" stroke-linecap="round"/>
+  <rect x="32.8" y="18.2" width="3.4" height="3.8" rx="0.8" fill="#C0FF01"/>
+  <line x1="33.7" y1="16.6" x2="33.7" y2="18.2" stroke="#F3F6F3" stroke-width="1.2" stroke-linecap="round"/>
+  <line x1="35.3" y1="16.6" x2="35.3" y2="18.2" stroke="#F3F6F3" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

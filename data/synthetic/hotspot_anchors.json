@@ -1,0 +1,57 @@
+[
+  {
+    "anchor_id": "SYN_ANCHOR_1",
+    "anchor_role": "Primary Synthetic Commercial & EV Hub",
+    "dominant_zone": "Commercial",
+    "cell_id": "TMK_500_R012_C013",
+    "x_utm": 728750.0000000005,
+    "y_utm": 1476250.0,
+    "latitude": 13.344892,
+    "longitude": 77.11196,
+    "data_origin": "SYNTHETIC_HOTSPOT_ANCHOR"
+  },
+  {
+    "anchor_id": "SYN_ANCHOR_2",
+    "anchor_role": "Secondary Synthetic Growth & Transit Hub",
+    "dominant_zone": "Transport corridor",
+    "cell_id": "TMK_500_R007_C018",
+    "x_utm": 731250.0000000001,
+    "y_utm": 1478582.5588249993,
+    "latitude": 13.365776,
+    "longitude": 77.135215,
+    "data_origin": "SYNTHETIC_HOTSPOT_ANCHOR"
+  },
+  {
+    "anchor_id": "SYN_ANCHOR_3",
+    "anchor_role": "Synthetic Institutional & Campus Hub",
+    "dominant_zone": "Institutional",
+    "cell_id": "TMK_500_R007_C007",
+    "x_utm": 725750.0000000003,
+    "y_utm": 1478750.0,
+    "latitude": 13.367713,
+    "longitude": 77.084469,
+    "data_origin": "SYNTHETIC_HOTSPOT_ANCHOR"
+  },
+  {
+    "anchor_id": "SYN_ANCHOR_4",
+    "anchor_role": "Synthetic Industrial & Logistics Hub",
+    "dominant_zone": "Industrial",
+    "cell_id": "TMK_500_R017_C018",
+    "x_utm": 731250.0000000002,
+    "y_utm": 1473750.0,
+    "latitude": 13.322109,
+    "longitude": 77.134832,
+    "data_origin": "SYNTHETIC_HOTSPOT_ANCHOR"
+  },
+  {
+    "anchor_id": "SYN_ANCHOR_5",
+    "anchor_role": "Synthetic High-Density Residential Hub",
+    "dominant_zone": "Residential",
+    "cell_id": "TMK_500_R016_C007",
+    "x_utm": 725750.0000000007,
+    "y_utm": 1474250.0,
+    "latitude": 13.327049,
+    "longitude": 77.08412,
+    "data_origin": "SYNTHETIC_HOTSPOT_ANCHOR"
+  }
+]

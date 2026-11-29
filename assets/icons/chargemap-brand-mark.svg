@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" fill="none">
+  <!-- ChargeMap Brand Symbol: Kelly Green (#4CBB17) Primary + Lime Green (#C0FF01) Highlight + Chartreuse (#D0CF4E) Ring -->
+  <path d="M16 2.5 L27.5 9 V23 L16 29.5 L4.5 23 V9 L16 2.5 Z" fill="#0D110E" stroke="#4CBB17" stroke-width="1.9" stroke-linejoin="round"/>
+  <circle cx="16" cy="16" r="9.2" stroke="#D0CF4E" stroke-width="1" stroke-dasharray="2.6 2.4" opacity="0.65"/>
+  <path d="M17.6 8.2 L11.4 16.8 H15.8 L14.4 23.8 L20.6 15.2 H16.2 Z" fill="#C0FF01"/>
+  <circle cx="16" cy="2.5" r="1.7" fill="#C0FF01"/>
+  <circle cx="27.5" cy="9" r="1.5" fill="#4CBB17"/>
+  <circle cx="4.5" cy="23" r="1.5" fill="#228B22"/>
+</svg>
