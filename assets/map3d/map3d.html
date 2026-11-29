@@ -9,26 +9,11 @@
   <link rel="stylesheet" href="/map3d-assets/vendor/maplibre-gl.css" />
   <link rel="stylesheet" href="/assets/vendor/leaflet.css" />
   <link rel="stylesheet" href="/map3d-assets/map3d.css" />
+  <link rel="stylesheet" href="/assets/shared_navbar.css?v=20261129nav1" />
 </head>
 <body>
-  <header class="topbar" role="banner">
-    <div class="brand-group">
-      <div class="brand-mark" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
-          <path d="M16 2.5 L27.5 9 V23 L16 29.5 L4.5 23 V9 L16 2.5 Z" fill="#0D110E" stroke="#4CBB17" stroke-width="1.9" stroke-linejoin="round"/>
-          <circle cx="16" cy="16" r="9.2" stroke="#D0CF4E" stroke-width="1" stroke-dasharray="2.6 2.4" opacity="0.65"/>
-          <path d="M17.6 8.2 L11.4 16.8 H15.8 L14.4 23.8 L20.6 15.2 H16.2 Z" fill="#C0FF01"/>
-          <circle cx="16" cy="2.5" r="1.7" fill="#C0FF01"/>
-          <circle cx="27.5" cy="9" r="1.5" fill="#4CBB17"/>
-          <circle cx="4.5" cy="23" r="1.5" fill="#228B22"/>
-        </svg>
-      </div>
-      <div class="brand-text">
-        <div class="brand-title">CHARGE<span>MAP</span> · 3D INTELLIGENCE</div>
-        <div class="brand-sub" id="studyAreaMeta">Tumakuru City Corporation · Loading…</div>
-      </div>
-    </div>
-
+  <!-- CHARGEMAP_SHARED_NAVBAR -->
+  <div class="topbar map-toolbar" role="toolbar" aria-label="Map tools and visualization modes">
     <nav class="mode-tabs" id="modeTabs" aria-label="Map visualization modes">
       <button class="mode-btn active" data-mode="infrastructure" type="button">3D Infrastructure</button>
       <button class="mode-btn" data-mode="stations" type="button">Station Intelligence</button>
@@ -46,11 +31,8 @@
       <button class="icon-btn active" id="btnView3D" type="button" title="Switch between 3D and 2D view">3D</button>
       <button class="icon-btn" id="btnResetCamera" type="button" title="Reset camera to Tumakuru study area">Reset</button>
       <button class="icon-btn" id="btnFullscreen" type="button" title="Toggle fullscreen">Full</button>
-      <a class="pill-link" href="/" title="Back to ChargeMap Overview">Overview</a>
-      <a class="pill-link" href="/analyze" title="Demand, Distance, Similarity & Clustering">Analyze</a>
-      <a class="pill-link" href="/optimize" title="Coverage & MCLP Optimization">Optimize</a>
     </div>
-  </header>
+  </div>
 
   <div class="datamode-bar" id="dataModeBar" role="region" aria-label="Dataset provenance and geographical context">
     <div class="datamode-group" aria-label="Active demonstration dataset">
@@ -61,6 +43,7 @@
       <span class="datamode-btn active" data-datamode="synthetic" style="cursor:default;">
         <span class="dm-dot dm-syn"></span> Synthetic Demo Dataset (Seed 42)
       </span>
+      <span class="brand-sub" id="studyAreaMeta">Tumakuru City Corporation · Loading…</span>
     </div>
     <div class="datamode-pill" id="dataProvenancePill" aria-live="polite">
       Loading dataset provenance…
@@ -146,6 +129,7 @@
     </aside>
   </main>
 
+  <script src="/assets/shared_navbar.js?v=20261129nav1"></script>
   <script src="/map3d-assets/vendor/maplibre-gl.js"></script>
   <script src="/assets/vendor/leaflet.js"></script>
   <script src="/map3d-assets/fallback2d.js"></script>

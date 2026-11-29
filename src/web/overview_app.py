@@ -37,6 +37,7 @@ from src.web.demo_pages import (
     build_demo_analyze_html,
     build_demo_optimize_html,
     build_demo_overview_html,
+    build_shared_navbar_html,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -210,7 +211,9 @@ async def map3d_page(_request: Request) -> HTMLResponse:
     html_path = MAP3D_ASSETS_DIR / "map3d.html"
     if not html_path.exists():
         return HTMLResponse("<h1>3D Map assets not found</h1>", status_code=500)
-    return HTMLResponse(html_path.read_text(encoding="utf-8"))
+    raw_html = html_path.read_text(encoding="utf-8")
+    shared_nav = f'<div class="cm-shared-header-wrap cm-shared-header-map">\n{build_shared_navbar_html("map")}\n  </div>'
+    return HTMLResponse(raw_html.replace("<!-- CHARGEMAP_SHARED_NAVBAR -->", shared_nav))
 
 
 async def analyze_page(_request: Request) -> HTMLResponse:

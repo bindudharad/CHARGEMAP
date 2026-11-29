@@ -1241,11 +1241,13 @@
       const dm = payload.data_mode || "synthetic";
       const isReal = dm !== "synthetic";
       const metaEl = document.getElementById("studyAreaMeta");
-      if (isReal) {
-        const snap = payload.snapshot || {};
-        metaEl.textContent = `${payload.study_area.name || "Tumkur CC"} · ${payload.stations.length} BEE Sites (${snap.snapshot_date || "2025-10-26"}) · ${dm === "real_modelled" ? "Modelled Demand Proxy" : "Real Locations Only"}`;
-      } else {
-        metaEl.textContent = `${payload.study_area.name || "Tumakuru"} · ${payload.scenario ? payload.scenario.grid_size_m : 500} m Grid · ${payload.stations.length} Existing + ${payload.candidates.length} Proposed (SYNTHETIC)`;
+      if (metaEl) {
+        if (isReal) {
+          const snap = payload.snapshot || {};
+          metaEl.textContent = `${payload.study_area.name || "Tumkur CC"} · ${payload.stations.length} BEE Sites (${snap.snapshot_date || "2025-10-26"}) · ${dm === "real_modelled" ? "Modelled Demand Proxy" : "Real Locations Only"}`;
+        } else {
+          metaEl.textContent = `${payload.study_area.name || "Tumakuru"} · ${payload.scenario ? payload.scenario.grid_size_m : 500} m Grid · ${payload.stations.length} Existing + ${payload.candidates.length} Proposed (SYNTHETIC)`;
+        }
       }
       document.getElementById("runIdBadge").textContent = payload.run ? String(payload.run.run_id || "").slice(-14) : "No Run";
 

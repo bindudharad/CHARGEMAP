@@ -1,0 +1,212 @@
+/* ChargeMap — Shared Master Navbar Styles (Matches Approved Overview Reference) */
+.cm-shared-header-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 1200;
+  width: 100%;
+  background: #0c120e;
+  border-bottom: 1px solid rgba(244, 246, 240, 0.08);
+  padding: 16px 24px 0;
+  flex-shrink: 0;
+}
+
+.cm-shared-header-wrap.cm-shared-header-map {
+  padding: 12px 16px 0;
+}
+
+.cm-shared-header-wrap .hero-nav-bar {
+  position: relative;
+  z-index: 30;
+  width: min(1360px, 100%);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 64px;
+  padding-bottom: 16px;
+  border-bottom: none;
+  font-family: "DM Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.cm-shared-header-wrap.cm-shared-header-map .hero-nav-bar {
+  width: 100%;
+  padding-bottom: 12px;
+}
+
+.cm-shared-header-wrap .cm-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  color: #f4f6f0;
+  text-decoration: none;
+}
+
+.cm-shared-header-wrap .cm-brand-emblem {
+  display: block;
+  flex-shrink: 0;
+  transition: transform 0.25s ease;
+}
+
+.cm-shared-header-wrap .cm-brand:hover .cm-brand-emblem {
+  transform: scale(1.06);
+}
+
+.cm-shared-header-wrap .cm-brand-name {
+  font-family: "Barlow Condensed", "DM Sans", "Arial Narrow", sans-serif;
+  font-weight: 800;
+  font-size: 27px;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  color: #f4f6f0;
+}
+
+.cm-shared-header-wrap .cm-brand-name span {
+  color: #4cbb17;
+}
+
+.cm-shared-header-wrap .cm-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cm-shared-header-wrap .cm-nav a {
+  display: inline-flex;
+  align-items: center;
+  font-family: "DM Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 17.5px;
+  font-weight: 500;
+  color: #a8b5a8;
+  padding: 9px 16px;
+  border-radius: 999px;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.cm-shared-header-wrap .cm-nav a:hover {
+  color: #f4f6f0;
+  background: rgba(244, 246, 240, 0.06);
+}
+
+.cm-shared-header-wrap .cm-nav a.active {
+  color: #4cbb17;
+  background: rgba(76, 187, 23, 0.12);
+  font-weight: 600;
+}
+
+.cm-shared-header-wrap .cm-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.cm-shared-header-wrap .cm-btn-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-family: "DM Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-decoration: none;
+  background: #4cbb17;
+  color: #050706;
+  border: 1.5px solid #4cbb17;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cm-shared-header-wrap .cm-btn-nav:hover {
+  background: #5cd422;
+  border-color: #c0ff01;
+  color: #050706;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(76, 187, 23, 0.28);
+}
+
+.cm-shared-header-wrap .menu-toggle {
+  display: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 246, 240, 0.11);
+  background: rgba(244, 246, 240, 0.05);
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.cm-shared-header-wrap .menu-toggle:hover {
+  border-color: #4cbb17;
+}
+
+.cm-shared-header-wrap .menu-toggle span {
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: #f4f6f0;
+  display: block;
+}
+
+@media (max-width: 1024px) {
+  .cm-shared-header-wrap {
+    padding: 12px 16px 0;
+  }
+  .cm-shared-header-wrap .hero-nav-bar {
+    padding-bottom: 12px;
+  }
+  .cm-shared-header-wrap .cm-nav {
+    display: none;
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    right: 0;
+    background: #0c120e;
+    border: 1px solid rgba(76, 187, 23, 0.24);
+    border-radius: 16px;
+    padding: 14px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+    z-index: 1250;
+  }
+  .cm-shared-header-wrap .cm-nav.open {
+    display: flex;
+  }
+  .cm-shared-header-wrap .cm-nav a {
+    padding: 12px 16px;
+    font-size: 17px;
+  }
+  .cm-shared-header-wrap .menu-toggle {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 768px) {
+  .cm-shared-header-wrap .cm-nav-actions .cm-btn-nav {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .cm-shared-header-wrap .cm-brand-name {
+    font-size: 23px;
+  }
+}
+
+body.cm-fullscreen .cm-shared-header-wrap,
+.embed-mode .cm-shared-header-wrap {
+  display: none !important;
+}

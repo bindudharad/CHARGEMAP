@@ -9,8 +9,9 @@
   const menuToggle = document.getElementById("menuToggle");
   const navLinks = document.getElementById("navLinks");
 
-  // 1. Mobile Navigation Drawer
-  if (menuToggle && navLinks) {
+  // 1. Mobile Navigation Drawer (defer to shared_navbar.js if already bound)
+  if (menuToggle && navLinks && menuToggle.dataset.cmNavBound !== "1") {
+    menuToggle.dataset.cmNavBound = "1";
     menuToggle.addEventListener("click", () => {
       const open = navLinks.classList.toggle("open");
       menuToggle.setAttribute("aria-expanded", String(open));

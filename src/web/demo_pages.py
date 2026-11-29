@@ -198,31 +198,49 @@ details.adv-box summary::-webkit-details-marker { display: none; }
 """
 
 
-def _header(active: str) -> str:
+def build_shared_navbar_html(active: str, brand_anim: bool = False) -> str:
+    """Return the canonical ChargeMap Navbar HTML (Overview is the master reference)."""
     def _c(name: str) -> str:
-        return "active" if active == name else ""
+        return ' class="active"' if active == name else ""
 
+    brand_cls = "cm-brand hero-anim-brand" if brand_anim else "cm-brand"
+    brand_svg = (
+        '<svg class="cm-brand-emblem" width="34" height="34" viewBox="0 0 36 36" fill="none" '
+        'role="img" aria-label="ChargeMap brand symbol">'
+        '<rect x="1.5" y="1.5" width="33" height="33" rx="10" fill="#0E1510" stroke="#4CBB17" stroke-width="1.8"/>'
+        '<path d="M18 6.5C13.3 6.5 9.5 10.2 9.5 14.9C9.5 20.7 16.5 27.6 17.5 28.5C17.8 28.8 18.2 28.8 18.5 28.5'
+        'C19.5 27.6 26.5 20.7 26.5 14.9C26.5 10.2 22.7 6.5 18 6.5Z" stroke="#4CBB17" stroke-width="2" fill="rgba(76,187,23,0.14)"/>'
+        '<path d="M19.2 10.2L14.6 16.2H18.1L16.9 21.5L21.5 15.2H18L19.2 10.2Z" fill="#C0FF01"/>'
+        '</svg>'
+    )
+    return f"""        <header class="hero-nav-bar" id="topbar">
+          <a class="{brand_cls}" href="/" aria-label="ChargeMap Home">
+            {brand_svg}
+            <span class="cm-brand-name">CHARGE<span>MAP</span></span>
+          </a>
+
+          <nav class="cm-nav" id="navLinks" aria-label="Primary navigation">
+            <a{_c('overview')} href="/">Overview</a>
+            <a{_c('map')} href="/map">Explore Map</a>
+            <a{_c('analyze')} href="/analyze">Analyze</a>
+            <a{_c('optimize')} href="/optimize">Optimize</a>
+          </nav>
+
+          <div class="cm-nav-actions">
+            <a class="cm-btn cm-btn-primary cm-btn-nav" href="/map">Explore ChargeMap</a>
+            <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
+              <span></span><span></span><span></span>
+            </button>
+          </div>
+        </header>"""
+
+
+def _header(active: str) -> str:
     return f"""
 <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
-<header class="cm-topbar" id="topbar">
-  <div class="cm-topbar-inner">
-    <a class="cm-brand" href="/" aria-label="ChargeMap Home">
-      {brand_mark(30)}
-      <span class="cm-brand-name">CHARGE<em>MAP</em></span>
-    </a>
-    <nav class="cm-nav" id="navLinks" aria-label="Main navigation">
-      <a href="/" class="{_c('overview')}">{icon('nav-overview', 15)}<span>Overview</span></a>
-      <a href="/map" class="{_c('map')}">{icon('nav-map', 15)}<span>Explore Map</span></a>
-      <a href="/analyze" class="{_c('analyze')}">{icon('nav-analyze', 15)}<span>Analyze</span></a>
-      <a href="/optimize" class="{_c('optimize')}">{icon('nav-optimize', 15)}<span>Optimize</span></a>
-    </nav>
-    <div class="cm-nav-actions">
-      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
-        <span></span><span></span><span></span>
-      </button>
-    </div>
-  </div>
-</header>"""
+<div class="cm-shared-header-wrap">
+{build_shared_navbar_html(active, brand_anim=False)}
+</div>"""
 
 
 def _page_shell(title: str, active: str, body: str, extra_css: str = "", script: str = "") -> str:
@@ -236,6 +254,7 @@ def _page_shell(title: str, active: str, body: str, extra_css: str = "", script:
   <title>{html.escape(title)} — ChargeMap</title>
   <link rel="stylesheet" href="/assets/fonts/fonts.css" />
   <link rel="stylesheet" href="/assets/chargemap_inner.css" />
+  <link rel="stylesheet" href="/assets/shared_navbar.css?v=20261129nav1" />
   {extra_style}
 </head>
 <body>
@@ -246,6 +265,7 @@ def _page_shell(title: str, active: str, body: str, extra_css: str = "", script:
       document.body.classList.add('embed-mode');
     }}
   </script>
+  <script src="/assets/shared_navbar.js?v=20261129nav1"></script>
   <script src="/assets/chargemap_motion.js"></script>
   <script src="/assets/chargemap_loader.js"></script>
   {script}
@@ -317,26 +337,7 @@ def build_demo_overview_html(
     <section class="hero-outer-frame" id="overview">
       <div class="hero-panel">
         <!-- MINIMAL HERO NAVIGATION -->
-        <header class="hero-nav-bar" id="topbar">
-          <a class="cm-brand hero-anim-brand" href="/" aria-label="ChargeMap Home">
-            {brand_svg}
-            <span class="cm-brand-name">CHARGE<span>MAP</span></span>
-          </a>
-
-          <nav class="cm-nav" id="navLinks" aria-label="Primary navigation">
-            <a class="active" href="/">Overview</a>
-            <a href="/map">Explore Map</a>
-            <a href="/analyze">Analyze</a>
-            <a href="/optimize">Optimize</a>
-          </nav>
-
-          <div class="cm-nav-actions">
-            <a class="cm-btn cm-btn-primary cm-btn-nav" href="/map">Explore ChargeMap</a>
-            <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
-              <span></span><span></span><span></span>
-            </button>
-          </div>
-        </header>
+{build_shared_navbar_html("overview", brand_anim=True)}
 
         <!-- CENTERED HERO HEADLINE & TWO PRIMARY CTAS -->
         <div class="hero-header-stack">
