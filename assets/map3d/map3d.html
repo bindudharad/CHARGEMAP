@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#04080f" />
+  <meta name="theme-color" content="#f8fafc" />
   <title>ChargeMap — 3D EV Infrastructure Intelligence Map (Tumakuru)</title>
   <link rel="stylesheet" href="/assets/fonts/fonts.css" />
   <link rel="stylesheet" href="/map3d-assets/vendor/maplibre-gl.css" />
@@ -11,23 +11,38 @@
   <link rel="stylesheet" href="/map3d-assets/map3d.css" />
   <link rel="stylesheet" href="/assets/shared_navbar.css?v=20261129nav1" />
 </head>
-<body>
+<body data-map-theme="light">
   <!-- CHARGEMAP_SHARED_NAVBAR -->
   <div class="topbar map-toolbar" role="toolbar" aria-label="Map tools and visualization modes">
     <nav class="mode-tabs" id="modeTabs" aria-label="Map visualization modes">
-      <button class="mode-btn active" data-mode="infrastructure" type="button">3D Infrastructure</button>
-      <button class="mode-btn" data-mode="stations" type="button">Station Intelligence</button>
-      <button class="mode-btn" data-mode="demand" type="button">Demand Heatmap</button>
-      <button class="mode-btn" data-mode="clusters" type="button">Spatial Clusters</button>
-      <button class="mode-btn" data-mode="coverage" type="button">Charging Coverage</button>
-      <button class="mode-btn" data-mode="optimization" type="button">Optimization Results</button>
+      <button class="mode-btn active" data-mode="infrastructure" type="button" title="Explore the municipal boundary, roads, grid cells and charging infrastructure.">3D Infrastructure</button>
+      <button class="mode-btn" data-mode="stations" type="button" title="View station details and nearby analytical information.">Station Intelligence</button>
+      <button class="mode-btn" data-mode="demand" type="button" title="Explore estimated EV demand across grid cells.">Demand Heatmap</button>
+      <button class="mode-btn" data-mode="clusters" type="button" title="Identify groups of areas with similar characteristics.">Spatial Clusters</button>
+      <button class="mode-btn" data-mode="coverage" type="button" title="Identify areas covered or underserved by existing stations.">Charging Coverage</button>
+      <button class="mode-btn" data-mode="optimization" type="button" title="Explore model-selected candidate sites and estimated coverage improvement.">Optimization Results</button>
     </nav>
 
     <div class="topbar-actions">
+      <button class="icon-btn station-dir-btn" id="btnStationDirectory" type="button" title="Open searchable directory of all 18 BEE-listed stations" aria-expanded="false">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span id="btnStationDirLabel">Stations (18)</span>
+      </button>
+
+      <div class="basemap-toggle" role="group" aria-label="Basemap theme">
+        <button class="basemap-btn active" id="btnBasemapLight" data-basemap="light" type="button" title="Switch to Light Map basemap" aria-pressed="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <span>Light Map</span>
+        </button>
+        <button class="basemap-btn" id="btnBasemapDark" data-basemap="dark" type="button" title="Switch to Dark Map basemap" aria-pressed="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span>Dark Map</span>
+        </button>
+      </div>
+
+      <button class="icon-btn" id="btnFitAllStations" type="button" title="Fit all 18 BEE-listed stations in view">Fit All 18 Stations</button>
+      <button class="icon-btn" id="btnToggleLabels" type="button" title="Show or hide station name labels on the map" aria-pressed="false">Show Station Labels</button>
       <button class="icon-btn active" id="btnToggleLayers" type="button" title="Toggle layers & legend panel" aria-expanded="true">Layers</button>
-      <select class="station-jump" id="stationJumpSelect" aria-label="Jump to charging station or candidate">
-        <option value="">Jump to station…</option>
-      </select>
       <button class="icon-btn active" id="btnView3D" type="button" title="Switch between 3D and 2D view">3D</button>
       <button class="icon-btn" id="btnResetCamera" type="button" title="Reset camera to Tumakuru study area">Reset</button>
       <button class="icon-btn" id="btnFullscreen" type="button" title="Toggle fullscreen">Full</button>
@@ -35,18 +50,12 @@
   </div>
 
   <div class="datamode-bar" id="dataModeBar" role="region" aria-label="Dataset provenance and geographical context">
-    <div class="datamode-group" aria-label="Active demonstration dataset">
-      <span class="datamode-label">CONTEXT:</span>
-      <span class="datamode-btn active" style="cursor:default;">
-        <span class="dm-dot dm-real"></span> Verified Tumakuru GIS (KGIS + OSM Roads)
-      </span>
-      <span class="datamode-btn active" data-datamode="synthetic" style="cursor:default;">
-        <span class="dm-dot dm-syn"></span> Synthetic Demo Dataset (Seed 42)
-      </span>
-      <span class="brand-sub" id="studyAreaMeta">Tumakuru City Corporation · Loading…</span>
+    <div class="datamode-group" aria-label="Study area and dataset summary">
+      <span class="datamode-label">STUDY AREA:</span>
+      <span class="brand-sub" id="studyAreaMeta">Tumakuru City Corporation · 64.12 km² · 315 grid cells · 18 BEE-listed locations · 40 modelled candidate sites</span>
     </div>
-    <div class="datamode-pill" id="dataProvenancePill" aria-live="polite">
-      Loading dataset provenance…
+    <div class="datamode-pill" id="dataProvenancePill" aria-live="polite" title="Operational status of BEE-listed public charging locations has not been independently confirmed.">
+      BEE-listed locations · Operational status unverified
     </div>
   </div>
 
@@ -67,7 +76,7 @@
         <div class="drawer-section">
           <div class="section-label">
             <span>Network Snapshot</span>
-            <span id="runIdBadge" style="color:var(--teal);"></span>
+            <span id="runIdBadge" class="run-badge"></span>
           </div>
           <div class="summary-strip" id="networkSummaryStrip"></div>
         </div>
@@ -92,8 +101,27 @@
       </div>
     </aside>
 
-    <!-- Mode Summary Floating Card (e.g., Coverage / Optimization / Clusters summary) -->
-    <section class="mode-summary-card" id="modeSummaryCard" hidden aria-live="polite"></section>
+    <!-- Searchable Station Directory Drawer -->
+    <aside class="station-directory-drawer" id="stationDirectory" aria-label="Verified BEE Station Directory" aria-hidden="true">
+      <div class="drawer-header">
+        <div>
+          <span class="drawer-title" id="stationDirTitle">Stations (18)</span>
+          <div class="drawer-subtitle">BEE-listed locations · Operational status unverified</div>
+        </div>
+        <button class="close-btn" id="btnCloseDirectory" type="button" aria-label="Close station directory">×</button>
+      </div>
+      <div class="dir-search-wrap">
+        <input class="dir-search-input" id="stationSearchInput" type="search" placeholder="Search by station name, locality, or operator…" aria-label="Search stations by name or locality" />
+        <select class="station-jump dir-quick-jump" id="stationJumpSelect" aria-label="Quick jump to station or candidate">
+          <option value="">Quick jump (all stations &amp; candidates)…</option>
+        </select>
+      </div>
+      <div class="dir-count-bar" id="stationDirCount">Showing 18 of 18 BEE-listed stations</div>
+      <div class="drawer-scroll dir-list" id="stationDirectoryList"></div>
+    </aside>
+
+    <!-- Mode Summary & Contextual Help Card -->
+    <section class="mode-summary-card" id="modeSummaryCard" aria-live="polite"></section>
 
     <!-- On-Map Navigation Controls -->
     <div class="nav-dock" aria-label="Map navigation controls">
@@ -110,13 +138,18 @@
       </div>
     </div>
 
-    <!-- Camera Telemetry HUD -->
-    <div class="camera-hud" id="cameraHud" aria-live="off">
-      <span>ENGINE: <b id="hudEngine">MapLibre 3D</b></span>
-      <span>ZOOM: <b id="hudZoom">12.6</b></span>
-      <span>PITCH: <b id="hudPitch">52°</b></span>
-      <span>BEARING: <b id="hudBearing">-16°</b></span>
-      <span id="hudBuildingsWrap">3D BLDGS: <b id="hudBuildings">Checking…</b></span>
+    <!-- Optional Collapsible Map Diagnostics -->
+    <div class="diagnostics-wrap">
+      <button class="diagnostics-toggle" id="btnToggleDiagnostics" type="button" aria-expanded="false" title="Show or hide camera & rendering diagnostics">
+        Map Diagnostics
+      </button>
+      <div class="camera-hud" id="cameraHud" hidden aria-live="off">
+        <span>ENGINE: <b id="hudEngine">MapLibre 3D</b></span>
+        <span>ZOOM: <b id="hudZoom">12.6</b></span>
+        <span>PITCH: <b id="hudPitch">52°</b></span>
+        <span>BEARING: <b id="hudBearing">-16°</b></span>
+        <span id="hudBuildingsWrap">3D BLDGS: <b id="hudBuildings">Checking…</b></span>
+      </div>
     </div>
 
     <!-- Hover Tooltip -->

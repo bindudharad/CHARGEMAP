@@ -113,8 +113,8 @@ def test_genuine_analytical_responsiveness() -> None:
     assert opt5["solver"]["is_optimal"] is True
     assert opt1["optimized"]["post_demand_coverage_pct"] <= opt3["optimized"]["post_demand_coverage_pct"]
     assert opt3["optimized"]["post_demand_coverage_pct"] <= opt5["optimized"]["post_demand_coverage_pct"]
-    assert opt3["baseline"]["covered_cells"] == 217
-    assert opt3["optimized"]["newly_covered_cells"] == 81
+    assert opt3["baseline"]["covered_cells"] == 251
+    assert opt3["optimized"]["newly_covered_cells"] == 53
 
     # Min separation constraint verification
     opt_sep = compute_coverage_and_optimization(p=3, radius_km=2.0, min_separation_km=2.5)
@@ -132,11 +132,13 @@ def test_genuine_analytical_responsiveness() -> None:
 def test_map3d_payload_and_roads() -> None:
     payload = build_demo_map3d_payload(p=3, radius_km=2.0, k=4)
     assert payload["default_mode"] == "synthetic"
-    assert len(payload["stations"]) == 12
+    assert len(payload["stations"]) == 18
     assert len(payload["candidates"]) == 40
     assert len(payload["grid_geojson"]["features"]) == 315
     assert len(payload["boundary_geojson"]["features"]) == 1
-    assert all(s["data_origin"] == "SYNTHETIC" for s in payload["stations"])
+    assert all(s["data_origin"] == "REAL_VERIFIED" for s in payload["stations"])
+    assert all(s["geo"]["inside_study_boundary"] is True for s in payload["stations"])
+    assert all(s["provenance"]["source_url"] for s in payload["stations"])
     assert all(c["data_origin"] == "SYNTHETIC" for c in payload["candidates"])
     roads = build_demo_roads_geojson()
     assert roads["type"] == "FeatureCollection"

@@ -14,7 +14,7 @@ def test_station_local_gap_cells_match_kpi_counts() -> None:
     payload = build_demo_map3d_payload(p=3, radius_km=2.0)
     by_id = {s["id"]: s for s in payload["stations"]}
 
-    for sid in ("SYN_STN_001", "SYN_STN_010"):
+    for sid in ("BEE_SITE_001", "BEE_SITE_043"):
         stn = by_id[sid]
         expected_count = stn["bi"]["local_uncovered_cells"]
         gaps = stn["bi"]["local_gap_cells"]

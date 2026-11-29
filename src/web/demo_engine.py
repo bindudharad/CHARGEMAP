@@ -33,6 +33,9 @@ DATA_DIR = PROJECT_ROOT / "data"
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
 PROCESSED_ROADS_DIR = PROCESSED_DATA_DIR / "roads"
 SYNTHETIC_DATA_DIR = DATA_DIR / "synthetic"
+REAL_VERIFIED_STATIONS_PATH = (
+    PROCESSED_DATA_DIR / "real_world" / "charging_stations" / "tumakuru_verified_stations.csv"
+)
 
 EARTH_RADIUS_KM = 6371.0088
 DEFAULT_RANDOM_SEED = 42
@@ -102,7 +105,7 @@ def speed_classification(power_kw: float | None, charger_type: str | None) -> st
     if power_kw <= 22.0:
         return "Fast AC (11-22 kW)"
     if power_kw < 100.0:
-        return f"DC Fast (50-99 kW){'' if ct == 'DC' else ' - type mismatch'}"
+        return f"DC Fast (23-99 kW){'' if 'DC' in ct else ' - type mismatch'}"
     return "DC High-Power (>= 100 kW)"
 
 
@@ -199,7 +202,7 @@ def load_demo_dataset() -> dict[str, Any]:
 
         # Parse CSV datasets with stable typing and deterministic ordering
         demand_rows_raw = _read_csv_rows(SYNTHETIC_DATA_DIR / "ev_demand.csv")
-        stations_raw = _read_csv_rows(SYNTHETIC_DATA_DIR / "charging_stations.csv")
+        stations_raw = _read_csv_rows(REAL_VERIFIED_STATIONS_PATH)
         candidates_raw = _read_csv_rows(SYNTHETIC_DATA_DIR / "candidate_sites.csv")
 
         grid_props_by_id: dict[str, dict[str, Any]] = {}
@@ -239,17 +242,33 @@ def load_demo_dataset() -> dict[str, Any]:
             stations.append({
                 "station_id": str(row["station_id"]),
                 "station_name": str(row["station_name"]),
+                "address": str(row.get("address", "")),
+                "locality": str(row.get("locality", "Tumakuru")),
                 "latitude": float(row["latitude"]),
                 "longitude": float(row["longitude"]),
                 "charger_type": str(row.get("charger_type", "AC")),
-                "power_kw": float(row["power_kw"]),
-                "operator": str(row.get("operator", "SYNTHETIC Demo Operator")),
-                "operational_status": str(row.get("operational_status", "SIMULATED_OPERATIONAL")),
+                "connector_type": _s(row.get("connector_type")),
+                "power_kw": _f(row.get("power_kw"), 1),
+                "charging_point_count": int(float(row["charging_point_count"])) if _s(row.get("charging_point_count")) else None,
+                "operator": str(row.get("operator", "Unknown")),
+                "operational_status": str(row.get("operational_status", "listed_status_unknown")),
+                "operational_status_verified": str(row.get("operational_status_verified", "False")).lower() == "true",
+                "station_access_type": str(row.get("station_access_type", "public")),
                 "associated_cell_id": str(row.get("associated_cell_id", "")),
-                "record_type": str(row.get("record_type", "SYNTHETIC_DEMO_STATION")),
-                "data_origin": str(row.get("data_origin", "SYNTHETIC")),
-                "scenario_id": str(row.get("scenario_id", scenario_meta.get("scenario_id", ""))),
-                "random_seed": int(float(row.get("random_seed", DEFAULT_RANDOM_SEED))),
+                "nearest_road_name": _s(row.get("nearest_road_name")),
+                "nearest_road_type": _s(row.get("nearest_road_type")),
+                "nearest_road_distance_m": _f(row.get("nearest_road_distance_m"), 1),
+                "inside_municipal_boundary": str(row.get("inside_municipal_boundary", "True")).lower() == "true",
+                "coordinate_accuracy": _s(row.get("coordinate_accuracy")),
+                "source_name": _s(row.get("source_name")),
+                "source_url": _s(row.get("source_url")),
+                "portal_url": _s(row.get("portal_url")),
+                "source_updated_at": _s(row.get("source_updated_at")),
+                "verification_date": _s(row.get("verification_date")),
+                "record_type": str(row.get("record_type", "VERIFIED_PUBLIC_CHARGING_STATION")),
+                "data_origin": str(row.get("data_origin", "REAL_VERIFIED")),
+                "scenario_id": None,
+                "random_seed": None,
             })
 
         candidates: list[dict[str, Any]] = []
@@ -422,17 +441,16 @@ def run_integrity_checks() -> dict[str, Any]:
         "Stable Seed & Reproducible Scenario ID",
         int(ds["scenario_meta"].get("random_seed", -1)) == DEFAULT_RANDOM_SEED
         and all(c["random_seed"] == DEFAULT_RANDOM_SEED for c in cells)
-        and all(s["random_seed"] == DEFAULT_RANDOM_SEED for s in stations)
         and all(k["random_seed"] == DEFAULT_RANDOM_SEED for k in candidates),
-        f"Scenario {ds['scenario_meta'].get('scenario_id')} · Fixed random_seed={DEFAULT_RANDOM_SEED}",
+        f"Scenario {ds['scenario_meta'].get('scenario_id')} · Fixed random_seed={DEFAULT_RANDOM_SEED} (demand & candidates)",
         "Reproducibility",
     )
     _add(
-        "Synthetic Provenance Labelling",
+        "Verified vs Modelled Provenance Labelling",
         all(c["data_origin"] == "SYNTHETIC" for c in cells)
-        and all(s["data_origin"] == "SYNTHETIC" for s in stations)
+        and all(s["data_origin"] == "REAL_VERIFIED" for s in stations)
         and all(k["data_origin"] == "SYNTHETIC" for k in candidates),
-        f"100% of {len(cells)} cells, {len(stations)} stations, and {len(candidates)} candidates tagged SYNTHETIC",
+        f"{len(stations)} verified BEE stations (REAL_VERIFIED); {len(cells)} cells & {len(candidates)} candidates tagged SYNTHETIC",
         "Provenance",
     )
     coords_ok = (
@@ -1479,35 +1497,68 @@ def build_demo_map3d_payload(
             for ci in local_gap_indices
         ]
 
+        op_status_display = (
+            "Independently verified operational"
+            if stn["operational_status_verified"]
+            else "BEE-listed — operational status unverified"
+        )
         station_records.append({
             "id": sid,
             "kind": "existing",
             "name": stn["station_name"],
             "latitude": round(stn["latitude"], 6),
             "longitude": round(stn["longitude"], 6),
-            "data_origin": "SYNTHETIC",
+            "data_origin": stn["data_origin"],
             "record_type": stn["record_type"],
             "basic": {
-                "address": "Tumakuru City Corporation (SYNTHETIC demonstration site)",
+                "address": stn["address"] or "Not available",
+                "locality": stn["locality"] or "Tumakuru",
                 "operator": stn["operator"],
                 "operational_status_raw": stn["operational_status"],
-                "operational_status_verified": False,
-                "public_private": "Simulated Public Hub",
-                "existing_or_proposed": "Existing (SYNTHETIC demonstration station)",
+                "operational_status_display": op_status_display,
+                "operational_status_verified": stn["operational_status_verified"],
+                "public_private": "Public" if stn["station_access_type"] == "public" else stn["station_access_type"],
+                "existing_or_proposed": "Existing Verified Public Charging Station",
+                "source_name": stn["source_name"],
+                "source_url": stn["source_url"],
+                "portal_url": stn["portal_url"],
+                "source_date": stn["source_updated_at"],
+                "verification_date": stn["verification_date"],
+                "coordinate_accuracy": stn["coordinate_accuracy"],
             },
             "infrastructure": {
                 "charger_current_type": stn["charger_type"],
                 "power_kw": stn["power_kw"],
                 "speed_class": speed_classification(stn["power_kw"], stn["charger_type"]),
-                "charging_units": None,
-                "connector_types": None,
-                "availability": None,
+                "charging_units": stn["charging_point_count"],
+                "connector_types": stn["connector_type"] or "Not available",
+                "availability": "Not available (real-time telemetry not published)",
+                "observed_sessions": "Not available (not published)",
+            },
+            "provenance": {
+                "source_name": stn["source_name"],
+                "source_url": stn["source_url"],
+                "portal_url": stn["portal_url"],
+                "source_updated_at": stn["source_updated_at"],
+                "verification_date": stn["verification_date"],
+                "verified_fields": [
+                    "station_name", "address", "latitude", "longitude",
+                    "operator", "connector_type", "power_kw", "charging_point_count",
+                ],
+                "modelled_fields": [
+                    "nearest_road_distance_m", "cells_within_radius",
+                    "demand_weight_within_radius", "local_uncovered_cells",
+                    "rank_by_demand_within_radius", "service_area_coverage",
+                ],
+                "unavailable_fields": [
+                    "live_operational_status", "real_time_availability", "observed_charging_sessions",
+                ],
             },
             "geo": {
                 "cell_id_point_in_polygon": assoc,
                 "associated_cell_id_dataset": assoc,
                 "cell_match": True,
-                "inside_study_boundary": True,
+                "inside_study_boundary": stn["inside_municipal_boundary"],
                 "cell": _cell_summary(assoc),
                 "neighbour_cells": assoc_neighbors,
                 "nearest_station_id": stations[nearest_j]["station_id"] if nearest_j is not None else None,
@@ -1516,9 +1567,15 @@ def build_demo_map3d_payload(
                 "stations_within_radius": int(np.sum(ss <= thr)),
                 "candidates_within_radius": int(np.sum(d_sk[i] <= thr)),
                 "coverage_radius_km": thr,
-                "road": None,
+                "road": {
+                    "nearest_road_name": stn["nearest_road_name"],
+                    "nearest_road_class": stn["nearest_road_type"],
+                    "nearest_road_distance_m": stn["nearest_road_distance_m"],
+                    "provenance": "Modelled / Derived from GIS analysis (OSM Road Network)",
+                } if stn["nearest_road_distance_m"] is not None else None,
             },
             "bi": {
+                "analytical_provenance": "Modelled / Estimated / Derived from GIS analysis",
                 "cells_within_radius": int(np.sum(within)),
                 "demand_weight_within_radius": round(float(np.sum(w[within])), 2),
                 "mean_demand_within_radius": round(float(np.mean(w[within])), 2) if np.any(within) else None,
@@ -1728,14 +1785,15 @@ def build_demo_map3d_payload(
         },
         "default_mode": "synthetic",
         "data_mode": "synthetic",
-        "data_mode_label": "SYNTHETIC DEMONSTRATION DATASET (Seed 42)",
+        "data_mode_label": f"{len(station_records)} Verified BEE Stations + Modelled Demand & Candidates",
         "provenance_banner": (
-            f"VERIFIED TUMKUR GIS (KGIS + OSM Roads) · SYNTHETIC DEMO DATA (Seed {DEFAULT_RANDOM_SEED}): "
-            f"{len(station_records)} Stations · {len(candidate_records)} Candidates · P={p}, R={thr:g} km"
+            f"VERIFIED TUMKUR GIS (KGIS + OSM Roads) · {len(station_records)} Verified BEE Stations · "
+            f"{len(candidate_records)} Modelled Candidates · P={p}, R={thr:g} km"
         ),
         "demand_disclaimer": (
-            "SYNTHETIC DEMONSTRATION DATA — Stations, demand scores, and candidate locations are deterministic "
-            "demonstration records (Seed 42) overlaid on verified Tumakuru KGIS boundaries and OSM roads."
+            f"{len(station_records)} existing public charging stations are verified from the official BEE register "
+            f"(2025-10-26 snapshot). Demand scores, candidate locations, and spatial BI metrics are "
+            "Modelled / Estimated / Derived from GIS analysis."
         ),
         "study_area": {
             "name": ds["boundary_meta"].get("boundary_name", "Tumakuru City Corporation (Tumkur CC)"),
@@ -1779,9 +1837,9 @@ def build_demo_map3d_payload(
             {"layer": "Study boundary", "source": "KGIS / KSRSAC (Tumkur CC)", "status": "VERIFIED GIS"},
             {"layer": "Analytical grid (500 m)", "source": "Derived from KGIS boundary", "status": "VERIFIED GEOMETRY"},
             {"layer": "Road network", "source": "OpenStreetMap (ODbL cached)", "status": "VERIFIED GIS"},
-            {"layer": "EV demand scores (315 cells)", "source": "ChargeMap synthetic demo (Seed 42)", "status": "SYNTHETIC DEMO"},
-            {"layer": "Existing charging stations (12)", "source": "ChargeMap synthetic demo (Seed 42)", "status": "SYNTHETIC DEMO"},
-            {"layer": "Candidate locations (40)", "source": "ChargeMap synthetic demo (Seed 42)", "status": "SYNTHETIC DEMO"},
+            {"layer": "EV demand scores (315 cells)", "source": "ChargeMap modelled/synthetic demand (Seed 42)", "status": "MODELLED / ESTIMATED"},
+            {"layer": f"Existing charging stations ({len(station_records)})", "source": "Bureau of Energy Efficiency (BEE) Public Register (2025-10-26)", "status": "VERIFIED REAL"},
+            {"layer": f"Proposed candidate locations ({len(candidate_records)})", "source": "ChargeMap road-aligned candidate model (Seed 42)", "status": "MODELLED / PROPOSED"},
             {"layer": "Clusters, Coverage & MCLP", "source": "Live NumPy K-Means++ & SciPy HiGHS MILP", "status": "CALCULATED LIVE"},
         ],
     }

@@ -293,7 +293,7 @@ def build_demo_overview_html(
     area_sqkm = float(study_area.get("area_sqkm", 64.12))
     study_name = html.escape(str(study_area.get("name", "Tumakuru City Corporation (Tumkur CC)")))
     total_cells = int(study_area.get("total_cells", base.get("total_cells", 315)))
-    station_count = int(study_area.get("station_count", 12))
+    station_count = int(study_area.get("station_count", 0))
     candidate_count = int(study_area.get("candidate_count", 40))
     high_cells = int(dem_s.get("high_cells", 137))
     base_dem_pct = float(base.get("demand_coverage_pct", 72.24))
@@ -419,7 +419,7 @@ def build_demo_overview_html(
               <div class="hero-metric-div" aria-hidden="true"></div>
               <div class="hero-metric">
                 <div class="hero-metric-val accent">{station_count}</div>
-                <div class="hero-metric-lbl">Demo Stations</div>
+                <div class="hero-metric-lbl">Verified Existing Stations</div>
               </div>
               <div class="hero-metric-div" aria-hidden="true"></div>
               <div class="hero-metric">
@@ -428,7 +428,7 @@ def build_demo_overview_html(
               </div>
             </div>
             <div class="hero-stats-note">
-              Verified KGIS 500 m grid &middot; Synthetic demonstration infrastructure (Seed {seed})
+              Verified KGIS 500 m grid &middot; Verified BEE stations &middot; Modelled demand (Seed {seed})
             </div>
           </aside>
         </div>
@@ -617,7 +617,7 @@ def build_demo_overview_html(
           <article class="kpi-card reveal-item">
             <div class="kpi-value chartreuse" data-count-target="{base_dem_pct:.2f}" data-count-decimals="2" data-count-suffix="%">{base_dem_pct:.2f}%</div>
             <div class="kpi-label">Baseline Demand Coverage</div>
-            <div class="kpi-source">{station_count} synthetic demo stations ({base['covered_cells']} / {total_cells} cells)</div>
+            <div class="kpi-source">{station_count} verified existing stations ({base['covered_cells']} / {total_cells} cells)</div>
           </article>
 
           <article class="kpi-card reveal-item">
@@ -642,7 +642,7 @@ def build_demo_overview_html(
           <div class="comp-bars">
             <div>
               <div class="comp-row-top">
-                <span>Demand Coverage — Baseline ({station_count} Synthetic Demo Stations)</span>
+                <span>Demand Coverage — Baseline ({station_count} Verified Existing Stations)</span>
                 <span class="comp-row-val" style="color:var(--chartreuse);">{base_dem_pct:.2f}%</span>
               </div>
               <div class="comp-track" role="img" aria-label="Baseline demand coverage {base_dem_pct:.2f} percent">

@@ -2,11 +2,27 @@
 (function initChargeMap3D() {
   "use strict";
 
-  const CLUSTER_COLORS = ["#4CBB17", "#C0FF01", "#D0CF4E", "#7ED957", "#95B84B", "#228B22"];
+  const CLUSTER_COLORS = ["#16A34A", "#0284C7", "#D97706", "#7C3AED", "#0D9488", "#15803D"];
+  const OFM_LIGHT_STYLE = "https://tiles.openfreemap.org/styles/positron";
   const OFM_DARK_STYLE = "https://tiles.openfreemap.org/styles/dark";
   const DEFAULT_PITCH_3D = 52;
   const DEFAULT_BEARING_3D = -16;
   const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function shortStationLabel(item) {
+    if (!item) return "";
+    if (item.kind === "candidate") return item.id || "Candidate";
+    const op = item.basic && item.basic.operator ? String(item.basic.operator).trim() : "";
+    const raw = String(item.name || item.id || "").trim();
+    // Extract concise part after em-dash if present, otherwise use full name truncated cleanly
+    const parts = raw.split("—");
+    if (parts.length > 1 && op) {
+      let loc = parts.slice(1).join("—").replace(/City=.*$/i, "").replace(/,\s*$/, "").trim();
+      if (loc.length > 22) loc = loc.slice(0, 20).trim() + "…";
+      return `${op} · ${loc}`;
+    }
+    return raw.length > 26 ? raw.slice(0, 24).trim() + "…" : raw;
+  }
 
   const esc = (v) =>
     String(v == null ? "" : v)
@@ -22,48 +38,39 @@
   // ---------------------------------------------------------------------------
   function evPumpSvg(kind) {
     if (kind === "candidate") {
+      // Orange/Amber diamond target icon for modelled proposed candidate sites
       return `
-        <svg viewBox="0 0 44 52" fill="none" aria-hidden="true">
-          <circle cx="22" cy="22" r="18.5" fill="#141916" stroke="#D0CF4E" stroke-width="2" stroke-dasharray="4 3"/>
-          <rect x="14" y="13" width="10.5" height="16.5" rx="2" fill="none" stroke="#D0CF4E" stroke-width="1.8"/>
-          <rect x="16" y="15" width="6.5" height="4" rx="0.6" fill="rgba(208,207,78,0.22)" stroke="#D0CF4E" stroke-width="1.1"/>
-          <path d="M19.6 20.8 L17.3 24.4 H19.2 L18.6 27.3 L21.1 23.6 H19.2 Z" fill="#D0CF4E"/>
-          <path d="M24.6 17 H26.8 C28 17 28.8 17.8 28.8 19 V24.8 C28.8 26 29.5 26.8 30.5 26.8 C31.4 26.8 32 26.1 32 25.1 V20.8" stroke="#4CBB17" stroke-width="1.6" stroke-linecap="round"/>
-          <rect x="30.5" y="17.5" width="3" height="3.2" rx="0.7" fill="none" stroke="#4CBB17" stroke-width="1.4"/>
-          <path d="M22 47 L18.5 41.5 H25.5 Z" fill="#D0CF4E"/>
+        <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <polygon points="20,3 37,20 20,37 3,20" fill="#FFFBEB" stroke="#D97706" stroke-width="2.4"/>
+          <polygon points="20,9 31,20 20,31 9,20" fill="#F59E0B" fill-opacity="0.24" stroke="#D97706" stroke-width="1.4"/>
+          <circle cx="20" cy="20" r="4.2" fill="#D97706"/>
         </svg>`;
     }
     if (kind === "optimized") {
+      // Bold Amber-Gold target icon for MCLP optimizer-selected candidate sites
       return `
-        <svg viewBox="0 0 48 56" fill="none" aria-hidden="true">
-          <circle cx="24" cy="24" r="20.5" fill="#0D110E" stroke="#C0FF01" stroke-width="2.2" stroke-dasharray="5 3"/>
-          <circle cx="24" cy="24" r="16.5" fill="none" stroke="#4CBB17" stroke-width="1.3"/>
-          <rect x="15.5" y="14.5" width="11" height="17.5" rx="2" fill="rgba(192,255,1,0.16)" stroke="#C0FF01" stroke-width="1.8"/>
-          <rect x="17.5" y="16.5" width="7" height="4.2" rx="0.7" fill="#C0FF01"/>
-          <path d="M21.4 22.3 L18.8 26.2 H21 L20.2 29.4 L23 25.4 H20.9 Z" fill="#C0FF01"/>
-          <path d="M26.6 18.5 H29 C30.2 18.5 31 19.3 31 20.5 V26.5 C31 27.7 31.8 28.5 32.8 28.5 C33.7 28.5 34.4 27.8 34.4 26.8 V22.4" stroke="#4CBB17" stroke-width="1.7" stroke-linecap="round"/>
-          <rect x="32.8" y="19" width="3.2" height="3.5" rx="0.7" fill="#4CBB17"/>
-          <path d="M24 52 L19.5 45 H28.5 Z" fill="#C0FF01"/>
+        <svg viewBox="0 0 46 46" fill="none" aria-hidden="true">
+          <polygon points="23,2 44,23 23,44 2,23" fill="#FEF3C7" stroke="#B45309" stroke-width="2.6"/>
+          <circle cx="23" cy="23" r="11" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.8"/>
+          <path d="M24 16.5 L19.8 23.2 H22.8 L21.8 29.5 L26.5 22.4 H23.3 Z" fill="#FFFFFF"/>
         </svg>`;
     }
+    // Green EV charging-pin icon for verified BEE-listed existing stations
     return `
       <svg viewBox="0 0 44 52" fill="none" aria-hidden="true">
-        <path d="M22 49 L16 39 H28 Z" fill="#4CBB17"/>
-        <circle cx="22" cy="22" r="18" fill="#141916" stroke="#4CBB17" stroke-width="2.3"/>
-        <rect x="13.5" y="12.5" width="11" height="17.5" rx="2" fill="#4CBB17"/>
-        <rect x="15.5" y="14.5" width="7" height="4.5" rx="0.8" fill="#0D110E"/>
-        <path d="M19.8 20.5 L16.8 24.8 H19.2 L18.3 28.4 L21.4 23.9 H19.0 Z" fill="#0D110E"/>
-        <rect x="12" y="29.5" width="14" height="2" rx="1" fill="#C0FF01"/>
-        <path d="M24.5 16.5 H26.8 C28.1 16.5 29 17.4 29 18.7 V25.2 C29 26.5 29.8 27.3 30.8 27.3 C31.8 27.3 32.5 26.5 32.5 25.4 V20.5" stroke="#C0FF01" stroke-width="1.8" stroke-linecap="round"/>
-        <rect x="30.8" y="16.8" width="3.4" height="3.8" rx="0.8" fill="#C0FF01"/>
-        <line x1="31.7" y1="15.2" x2="31.7" y2="16.8" stroke="#F3F6F3" stroke-width="1.2" stroke-linecap="round"/>
-        <line x1="33.3" y1="15.2" x2="33.3" y2="16.8" stroke="#F3F6F3" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M22 50 L15.5 39 H28.5 Z" fill="#15803D"/>
+        <circle cx="22" cy="22" r="18" fill="#16A34A" stroke="#FFFFFF" stroke-width="2.4"/>
+        <rect x="14" y="12.5" width="11" height="17" rx="2" fill="#FFFFFF"/>
+        <rect x="16" y="14.5" width="7" height="4" rx="0.6" fill="#15803D"/>
+        <path d="M19.8 20.2 L17.1 24.4 H19.3 L18.5 27.8 L21.4 23.4 H19.2 Z" fill="#15803D"/>
+        <path d="M25 16.5 H27.2 C28.4 16.5 29.2 17.3 29.2 18.5 V24.5 C29.2 25.7 30 26.5 31 26.5 C31.9 26.5 32.5 25.8 32.5 24.8 V20.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+        <rect x="30.8" y="17" width="3.2" height="3.4" rx="0.7" fill="#FFFFFF"/>
       </svg>`;
   }
 
   function buildMarkerHTML(item, kind, isSelected) {
     const isExisting = kind === "existing" || kind === "bee_existing" || kind === "verified_operational";
-    const isReal = item.data_origin === "REAL_BEE_SNAPSHOT";
+    const isReal = item.data_origin === "REAL_BEE_SNAPSHOT" || item.data_origin === "REAL_VERIFIED";
     const statusClass = isExisting
       ? item.basic && item.basic.operational_status_verified
         ? "operational"
@@ -85,7 +92,7 @@
         <span class="marker-ring"></span>
         ${evPumpSvg(kind)}
         <span class="status-dot ${statusClass}" title="${esc(statusTitle)}"></span>
-        <span class="ev-marker-label">${esc(item.id)}</span>
+        <span class="ev-marker-label">${esc(shortStationLabel(item))}</span>
       </div>`;
   }
 
@@ -112,33 +119,43 @@
   const THEMATIC_EXCLUSIVE = ["demand", "clusters", "coverage_cells"];
 
   const LAYER_DEFS = [
-    { key: "boundary", group: "geographic", label: "Study-Area Boundary", tag: "REAL", availKey: "boundary" },
-    { key: "grid", group: "geographic", label: "500 m Grid Cells", tag: "REAL", availKey: "grid" },
-    { key: "roads", group: "geographic", label: "Road Network (OSM)", tag: "REAL", availKey: "roads" },
-    { key: "buildings", group: "geographic", label: "3D Buildings (OSM Tiles)", tag: "REAL", availKey: "boundary" },
-    { key: "stations", group: "infrastructure", label: "Existing EV Stations", tag: "SYN", availKey: "stations" },
-    { key: "candidates", group: "infrastructure", label: "Proposed & Optimal Sites", tag: "SYN", availKey: "candidates" },
-    { key: "demand", group: "analytical", label: "EV Demand Heatmap", tag: "SYN", availKey: "demand" },
-    { key: "clusters", group: "analytical", label: "Spatial Clusters", tag: "CALC", availKey: "clusters" },
-    { key: "coverage_zones", group: "coverage", label: "Service Radius Zones", tag: "CALC", availKey: "coverage" },
-    { key: "coverage_cells", group: "coverage", label: "Covered / Uncovered Grid", tag: "CALC", availKey: "coverage" },
-    { key: "underserved", group: "coverage", label: "Underserved Gap Regions", tag: "CALC", availKey: "underserved" },
-    { key: "context", group: "optimization", label: "Selected Feature Context", tag: "CALC", availKey: "stations" },
+    { key: "boundary", group: "geographic", label: "Study-Area Boundary", desc: "Official Tumakuru city boundary (KGIS)", tag: "VERIFIED GIS", tagCls: "gis", availKey: "boundary" },
+    { key: "grid", group: "geographic", label: "500 m Grid Cells", desc: "Individual analytical areas", tag: "VERIFIED GIS", tagCls: "gis", availKey: "grid" },
+    { key: "roads", group: "geographic", label: "Road Network", desc: "OpenStreetMap roads", tag: "VERIFIED GIS", tagCls: "gis", availKey: "roads" },
+    { key: "buildings", group: "geographic", label: "3D Buildings", desc: "OSM 3D building footprints", tag: "VERIFIED GIS", tagCls: "gis", availKey: "boundary" },
+    { key: "stations", group: "infrastructure", label: "Existing Stations", desc: "BEE-listed locations (status unverified)", tag: "BEE-LISTED", tagCls: "bee", availKey: "stations" },
+    { key: "candidates", group: "infrastructure", label: "Proposed Sites", desc: "Possible new charging locations", tag: "MODELLED", tagCls: "modelled", availKey: "candidates" },
+    { key: "demand", group: "analytical", label: "Demand Heatmap", desc: "Estimated charging demand", tag: "MODELLED", tagCls: "modelled", availKey: "demand" },
+    { key: "clusters", group: "analytical", label: "Clusters", desc: "Groups of similar areas", tag: "CALC", tagCls: "calc", availKey: "clusters" },
+    { key: "coverage_zones", group: "coverage", label: "Coverage Zones", desc: "Areas within the selected service radius", tag: "CALC", tagCls: "calc", availKey: "coverage" },
+    { key: "coverage_cells", group: "coverage", label: "Modelled Demand Coverage (2 km)", desc: "Covered vs uncovered grid cells", tag: "CALC", tagCls: "calc", availKey: "coverage" },
+    { key: "underserved", group: "coverage", label: "Underserved Gap Regions", desc: "Areas outside existing 2 km coverage", tag: "CALC", tagCls: "calc", availKey: "underserved" },
+    { key: "context", group: "optimization", label: "Selected Feature Context", desc: "Local coverage & nearest-station links", tag: "CALC", tagCls: "calc", availKey: "stations" },
   ];
+
+  const MODE_HELP = {
+    infrastructure: "Explore the municipal boundary, roads, grid cells and charging infrastructure.",
+    stations: "View station details and nearby analytical information.",
+    demand: "Explore estimated EV demand across grid cells.",
+    clusters: "Identify groups of areas with similar characteristics.",
+    coverage: "Identify areas covered or underserved by existing stations.",
+    optimization: "Explore model-selected candidate sites and estimated coverage improvement.",
+  };
 
   const MODE_PRESETS = {
     infrastructure: {
-      title: "3D Infrastructure View",
+      title: "3D Infrastructure",
       layers: {
         stations: true, candidates: false, boundary: true, grid: true, demand: false,
-        roads: false, coverage_zones: false, coverage_cells: false, underserved: false,
+        roads: true, coverage_zones: false, coverage_cells: false, underserved: false,
         clusters: false, buildings: true, context: true,
       },
       pitch3D: 52,
       labels: false,
+      defaultOpacity: 0.45,
     },
     stations: {
-      title: "Station Intelligence View",
+      title: "Station Intelligence",
       layers: {
         stations: true, candidates: true, boundary: true, grid: true, demand: false,
         roads: false, coverage_zones: true, coverage_cells: false, underserved: false,
@@ -146,6 +163,7 @@
       },
       pitch3D: 42,
       labels: true,
+      defaultOpacity: 0.45,
     },
     demand: {
       title: "Demand Heatmap",
@@ -156,6 +174,7 @@
       },
       pitch3D: 54,
       labels: false,
+      defaultOpacity: 0.48,
     },
     clusters: {
       title: "Spatial Clusters",
@@ -166,6 +185,7 @@
       },
       pitch3D: 45,
       labels: false,
+      defaultOpacity: 0.45,
     },
     coverage: {
       title: "Charging Coverage",
@@ -176,6 +196,7 @@
       },
       pitch3D: 38,
       labels: false,
+      defaultOpacity: 0.42,
     },
     optimization: {
       title: "Optimization Results",
@@ -186,6 +207,7 @@
       },
       pitch3D: 44,
       labels: false,
+      defaultOpacity: 0.45,
     },
   };
 
@@ -195,10 +217,11 @@
   function createMapLibreAdapter(container, payload, callbacks) {
     const center = payload.study_area.center || [77.11, 13.34];
     const bounds = payload.study_area.bounds;
+    let basemapTheme = "light";
 
     const map = new window.maplibregl.Map({
       container,
-      style: OFM_DARK_STYLE,
+      style: OFM_LIGHT_STYLE,
       center,
       zoom: 12.6,
       pitch: DEFAULT_PITCH_3D,
@@ -215,10 +238,15 @@
     let styleFallbackApplied = false;
     let is3D = true;
     let currentLayerState = { ...MODE_PRESETS.infrastructure.layers };
+    let currentOpacity = 0.45;
     let selectedKey = null;
     let activeMarkers = new Map();
     let clusterMarkers = new Map();
     let roadsLoaded = false;
+    let cachedRoadsGeojson = null;
+    let lastSelectionContext = null;
+    let listenersBound = false;
+    let lastMarkerClickAt = 0;
     let buildingCount = 0;
 
     let activePayload = payload;
@@ -264,6 +292,9 @@
             break;
           }
         }
+        const bldgColors = basemapTheme === "light"
+          ? [0, "#CBD5E1", 15, "#94A3B8", 40, "#64748B"]
+          : [0, "#14212c", 15, "#1b2e3d", 40, "#244054"];
         try {
           map.addLayer(
             {
@@ -277,13 +308,11 @@
                   "interpolate",
                   ["linear"],
                   ["coalesce", ["get", "render_height"], 8],
-                  0, "#14212c",
-                  15, "#1b2e3d",
-                  40, "#244054",
+                  ...bldgColors,
                 ],
                 "fill-extrusion-height": ["coalesce", ["get", "render_height"], 7],
                 "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-                "fill-extrusion-opacity": 0.78,
+                "fill-extrusion-opacity": basemapTheme === "light" ? 0.65 : 0.78,
               },
             },
             labelLayerId
@@ -296,10 +325,22 @@
       map.addSource("cm-boundary", { type: "geojson", data: activePayload.boundary_geojson });
       map.addSource("cm-grid", { type: "geojson", data: activePayload.grid_geojson });
       map.addSource("cm-coverage-circles", { type: "geojson", data: activePayload.coverage_circles_geojson });
-      map.addSource("cm-roads", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      map.addSource("cm-ctx-cells", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      map.addSource("cm-ctx-circle", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      map.addSource("cm-ctx-links", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addSource("cm-roads", {
+        type: "geojson",
+        data: cachedRoadsGeojson || { type: "FeatureCollection", features: [] },
+      });
+      map.addSource("cm-ctx-cells", {
+        type: "geojson",
+        data: (lastSelectionContext && lastSelectionContext.coveredCells) || { type: "FeatureCollection", features: [] },
+      });
+      map.addSource("cm-ctx-circle", {
+        type: "geojson",
+        data: (lastSelectionContext && lastSelectionContext.radiusCircle) || { type: "FeatureCollection", features: [] },
+      });
+      map.addSource("cm-ctx-links", {
+        type: "geojson",
+        data: (lastSelectionContext && lastSelectionContext.links) || { type: "FeatureCollection", features: [] },
+      });
 
       // Clustered GeoJSON sources for marker visibility & cluster expansion
       map.addSource("cm-stations-src", {
@@ -328,9 +369,11 @@
         source: "cm-roads",
         layout: { visibility: "none" },
         paint: {
-          "line-color": ["case", ["get", "major"], "#4E7A96", "#21323F"],
-          "line-width": ["case", ["get", "major"], ["interpolate", ["linear"], ["zoom"], 11, 1.1, 15, 2.8], 0.7],
-          "line-opacity": ["case", ["get", "major"], 0.78, 0.45],
+          "line-color": basemapTheme === "light"
+            ? ["case", ["get", "major"], "#0F766E", "#64748B"]
+            : ["case", ["get", "major"], "#4E7A96", "#21323F"],
+          "line-width": ["case", ["get", "major"], ["interpolate", ["linear"], ["zoom"], 11, 1.2, 15, 2.8], 0.7],
+          "line-opacity": ["case", ["get", "major"], 0.72, 0.35],
         },
       });
 
@@ -339,17 +382,17 @@
         "interpolate",
         ["linear"],
         ["coalesce", ["get", "demand_score"], 0],
-        0, "#0B3A52",
-        35, "#00A7CC",
-        65, "#D0CF4E",
-        85, "#FF6B6B",
+        0, "#0284C7",
+        35, "#0D9488",
+        65, "#EAB308",
+        85, "#DC2626",
       ];
       map.addLayer({
         id: "cm-demand-fill",
         type: "fill",
         source: "cm-grid",
         layout: { visibility: "none" },
-        paint: { "fill-color": demandColorExpr, "fill-opacity": 0.56 },
+        paint: { "fill-color": demandColorExpr, "fill-opacity": currentOpacity },
       });
       map.addLayer({
         id: "cm-demand-extrusion",
@@ -358,9 +401,9 @@
         layout: { visibility: "none" },
         paint: {
           "fill-extrusion-color": demandColorExpr,
-          "fill-extrusion-height": ["*", ["coalesce", ["get", "demand_score"], 0], 4.2],
+          "fill-extrusion-height": ["*", ["coalesce", ["get", "demand_score"], 0], 4.0],
           "fill-extrusion-base": 0,
-          "fill-extrusion-opacity": 0.72,
+          "fill-extrusion-opacity": Math.min(0.85, currentOpacity + 0.14),
         },
       });
 
@@ -381,7 +424,7 @@
             4, CLUSTER_COLORS[4],
             "#475569",
           ],
-          "fill-opacity": 0.52,
+          "fill-opacity": currentOpacity * 0.78,
         },
       });
 
@@ -394,15 +437,15 @@
         paint: {
           "fill-color": [
             "case",
-            ["!=", ["coalesce", ["get", "newly_covered_by"], ""], ""], "#D0CF4E",
-            ["==", ["get", "is_covered"], true], "#C0FF01",
-            "#FF6B6B",
+            ["!=", ["coalesce", ["get", "newly_covered_by"], ""], ""], "#F59E0B",
+            ["==", ["get", "is_covered"], true], "#16A34A",
+            "#EF4444",
           ],
           "fill-opacity": [
             "case",
-            ["!=", ["coalesce", ["get", "newly_covered_by"], ""], ""], 0.54,
-            ["==", ["get", "is_covered"], true], 0.24,
-            0.34,
+            ["!=", ["coalesce", ["get", "newly_covered_by"], ""], ""], Math.min(0.75, currentOpacity),
+            ["==", ["get", "is_covered"], true], currentOpacity * 0.42,
+            currentOpacity * 0.58,
           ],
         },
       });
@@ -414,7 +457,7 @@
         source: "cm-grid",
         filter: ["==", ["get", "is_underserved"], true],
         layout: { visibility: "none" },
-        paint: { "fill-color": "#FF6B6B", "fill-opacity": 0.42 },
+        paint: { "fill-color": "#EF4444", "fill-opacity": currentOpacity * 0.55 },
       });
       map.addLayer({
         id: "cm-underserved-line",
@@ -422,7 +465,7 @@
         source: "cm-grid",
         filter: ["==", ["get", "is_underserved"], true],
         layout: { visibility: "none" },
-        paint: { "line-color": "#FF6B6B", "line-width": 1.2, "line-opacity": 0.85 },
+        paint: { "line-color": "#DC2626", "line-width": 1.2, "line-opacity": 0.85 },
       });
 
       // Analytical Grid Boundaries
@@ -430,13 +473,17 @@
         id: "cm-grid-fill",
         type: "fill",
         source: "cm-grid",
-        paint: { "fill-color": "#4CBB17", "fill-opacity": 0.03 },
+        paint: { "fill-color": "#16A34A", "fill-opacity": 0.02 },
       });
       map.addLayer({
         id: "cm-grid-line",
         type: "line",
         source: "cm-grid",
-        paint: { "line-color": "#2A475C", "line-width": 0.7, "line-opacity": 0.6 },
+        paint: {
+          "line-color": basemapTheme === "light" ? "#64748B" : "#2A475C",
+          "line-width": 0.7,
+          "line-opacity": basemapTheme === "light" ? 0.35 : 0.55,
+        },
       });
 
       // Coverage Radius Zones
@@ -446,7 +493,7 @@
         source: "cm-coverage-circles",
         layout: { visibility: "none" },
         paint: {
-          "fill-color": ["case", ["==", ["get", "kind"], "optimized"], "#D0CF4E", "#4CBB17"],
+          "fill-color": ["case", ["==", ["get", "kind"], "optimized"], "#D97706", "#16A34A"],
           "fill-opacity": 0.05,
         },
       });
@@ -456,10 +503,10 @@
         source: "cm-coverage-circles",
         layout: { visibility: "none" },
         paint: {
-          "line-color": ["case", ["==", ["get", "kind"], "optimized"], "#D0CF4E", "#4CBB17"],
-          "line-width": ["case", ["==", ["get", "kind"], "optimized"], 2.0, 1.2],
+          "line-color": ["case", ["==", ["get", "kind"], "optimized"], "#D97706", "#16A34A"],
+          "line-width": ["case", ["==", ["get", "kind"], "optimized"], 2.2, 1.3],
           "line-dasharray": [4, 3],
-          "line-opacity": 0.72,
+          "line-opacity": 0.78,
         },
       });
 
@@ -468,13 +515,13 @@
         id: "cm-boundary-glow",
         type: "line",
         source: "cm-boundary",
-        paint: { "line-color": "#4CBB17", "line-width": 6, "line-opacity": 0.14 },
+        paint: { "line-color": basemapTheme === "light" ? "#15803D" : "#4CBB17", "line-width": 5, "line-opacity": 0.16 },
       });
       map.addLayer({
         id: "cm-boundary-line",
         type: "line",
         source: "cm-boundary",
-        paint: { "line-color": "#4CBB17", "line-width": 2.2, "line-dasharray": [5, 3], "line-opacity": 0.92 },
+        paint: { "line-color": basemapTheme === "light" ? "#15803D" : "#4CBB17", "line-width": 2.4, "line-dasharray": [5, 3], "line-opacity": 0.92 },
       });
 
       // Selected Station Geographical Context
@@ -509,45 +556,46 @@
         paint: { "line-color": "#C0FF01", "line-width": 2.2, "line-dasharray": [4, 3], "line-opacity": 0.9 },
       });
 
-      // Grid hover tooltip + click-to-inspect grid cell across all grid/thematic layers
-      let lastMarkerClickAt = 0;
-      const cellClickLayers = [
-        "cm-grid-fill",
-        "cm-demand-fill",
-        "cm-demand-extrusion",
-        "cm-clusters-fill",
-        "cm-coverage-cells-fill",
-        "cm-underserved-fill",
-      ];
-      cellClickLayers.forEach((lid) => {
-        if (!map.getLayer(lid)) return;
-        map.on("mousemove", lid, (e) => {
-          if (!e.features || !e.features.length) return;
-          const p = e.features[0].properties;
-          map.getCanvas().style.cursor = "pointer";
-          callbacks.onHoverTooltip(
-            e.point,
-            `<div class="map-tooltip-title">${esc(p.cell_id)} · ${esc(p.zone_type || "Zone")}</div>` +
-              `<div class="map-tooltip-meta">Demand (SYN): ${fmtNum(Number(p.demand_score), 1)} (${esc(p.demand_category)}) · ${p.is_covered ? "Covered" : "Uncovered"} · Click to inspect</div>`
-          );
+      // Grid hover tooltip + click-to-inspect grid cell across all grid/thematic layers (bind once)
+      if (!listenersBound) {
+        listenersBound = true;
+        const cellClickLayers = [
+          "cm-grid-fill",
+          "cm-demand-fill",
+          "cm-demand-extrusion",
+          "cm-clusters-fill",
+          "cm-coverage-cells-fill",
+          "cm-underserved-fill",
+        ];
+        cellClickLayers.forEach((lid) => {
+          map.on("mousemove", lid, (e) => {
+            if (!e.features || !e.features.length) return;
+            const p = e.features[0].properties;
+            map.getCanvas().style.cursor = "pointer";
+            callbacks.onHoverTooltip(
+              e.point,
+              `<div class="map-tooltip-title">${esc(p.cell_id)} · ${esc(p.zone_type || "Zone")}</div>` +
+                `<div class="map-tooltip-meta">Est. Demand: ${fmtNum(Number(p.demand_score), 1)} (${esc(p.demand_category)}) · ${p.is_covered ? "Covered" : "Uncovered"} · Click to inspect</div>`
+            );
+          });
+          map.on("mouseleave", lid, () => {
+            map.getCanvas().style.cursor = "";
+            callbacks.onHoverTooltip(null);
+          });
+          map.on("click", lid, (e) => {
+            if (Date.now() - lastMarkerClickAt < 300) return;
+            const origTarget = e.originalEvent && e.originalEvent.target;
+            if (origTarget && typeof origTarget.closest === "function" && origTarget.closest(".ev-marker, .ev-cluster-marker")) {
+              return;
+            }
+            if (!e.features || !e.features.length) return;
+            const cid = e.features[0].properties && e.features[0].properties.cell_id;
+            if (cid && typeof callbacks.onSelectCell === "function") {
+              callbacks.onSelectCell(String(cid));
+            }
+          });
         });
-        map.on("mouseleave", lid, () => {
-          map.getCanvas().style.cursor = "";
-          callbacks.onHoverTooltip(null);
-        });
-        map.on("click", lid, (e) => {
-          if (Date.now() - lastMarkerClickAt < 300) return;
-          const origTarget = e.originalEvent && e.originalEvent.target;
-          if (origTarget && typeof origTarget.closest === "function" && origTarget.closest(".ev-marker, .ev-cluster-marker")) {
-            return;
-          }
-          if (!e.features || !e.features.length) return;
-          const cid = e.features[0].properties && e.features[0].properties.cell_id;
-          if (cid && typeof callbacks.onSelectCell === "function") {
-            callbacks.onSelectCell(String(cid));
-          }
-        });
-      });
+      }
 
       applyVisibility();
       syncHtmlMarkers();
@@ -581,93 +629,182 @@
       setVis("cm-ctx-links-line", s.context);
     }
 
-    // Sync clustered / unclustered HTML EV-pump markers
+    let lastMarkerAudit = { individualIds: [], clusters: [], totalRepresented: 0, stationCoords: {} };
+
+    function applyLabelCollisionAvoidance() {
+      const showAll = document.body.classList.contains("show-marker-labels");
+      const placedBoxes = [];
+      const entries = [];
+      for (const [mKey, m] of activeMarkers.entries()) {
+        if (!mKey.startsWith("existing:")) continue;
+        const el = m.getElement();
+        const lbl = el.querySelector(".ev-marker-label");
+        if (!lbl) continue;
+        lbl.classList.remove("label-hidden-overlap");
+        entries.push({ mKey, m, el, lbl, isSelected: mKey === selectedKey });
+      }
+      // Prioritize selected marker first
+      entries.sort((a, b) => (a.isSelected === b.isSelected ? 0 : a.isSelected ? -1 : 1));
+      for (const entry of entries) {
+        if (!showAll && !entry.isSelected) continue;
+        const pt = map.project(entry.m.getLngLat());
+        const estW = Math.min(180, Math.max(70, (entry.lbl.textContent || "").length * 6.5 + 16));
+        const box = { left: pt.x - estW / 2, right: pt.x + estW / 2, top: pt.y + 4, bottom: pt.y + 24 };
+        const overlaps = !entry.isSelected && placedBoxes.some((b) => !(box.right < b.left || box.left > b.right || box.bottom < b.top || box.top > b.bottom));
+        if (overlaps) {
+          entry.lbl.classList.add("label-hidden-overlap");
+        } else {
+          placedBoxes.push(box);
+        }
+      }
+    }
+
+    // Deterministic, geographically anchored marker & cluster renderer (never drops or moves coordinates)
     function syncHtmlMarkers() {
-      if (!map.getSource("cm-stations-src")) return;
       const keepIndividual = new Set();
       const keepClusters = new Set();
+      const zoom = map.getZoom();
+      const stationClusterThresholdPx = zoom >= 14.2 ? 0 : 34;
+      const candClusterThresholdPx = zoom >= 13.8 ? 0 : 38;
 
-      function processSource(sourceId, show, isCandidate) {
-        if (!show) return;
-        const feats = map.querySourceFeatures(sourceId);
-        const seen = new Set();
-        for (const f of feats) {
-          const props = f.properties || {};
-          const coords = f.geometry.coordinates;
-          if (props.cluster) {
-            const cKey = `${sourceId}:cluster:${props.cluster_id}`;
-            if (seen.has(cKey)) continue;
-            seen.add(cKey);
-            keepClusters.add(cKey);
-            if (!clusterMarkers.has(cKey)) {
-              const el = document.createElement("div");
-              el.className = "ev-cluster-marker";
-              el.dataset.clusterSource = sourceId;
-              el.innerHTML = `<span>${props.point_count_abbreviated}</span><small>${isCandidate ? "CAND" : "EV"}</small>`;
-              el.title = `Expand cluster of ${props.point_count} ${isCandidate ? "proposed candidates" : "EV stations"}`;
-              el.addEventListener("click", (ev) => {
-                ev.stopPropagation();
-                map.getSource(sourceId).getClusterExpansionZoom(props.cluster_id).then((zoom) => {
-                  map.easeTo({ center: coords, zoom: Math.max(zoom + 0.6, 13.5), duration: REDUCED_MOTION ? 0 : 500 });
-                });
-              });
-              const m = new window.maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(coords).addTo(map);
-              clusterMarkers.set(cKey, m);
+      const auditIndividuals = [];
+      const auditClusters = [];
+      const stationCoords = {};
+
+      function createItemMarker(item, kind, mKey) {
+        const styleKind = kind === "candidate"
+          ? (item.optimizer_selected ? "optimized" : "candidate")
+          : (item.marker_style || "existing");
+        const wrap = document.createElement("div");
+        wrap.innerHTML = buildMarkerHTML(item, styleKind, selectedKey === mKey).trim();
+        const el = wrap.firstElementChild;
+        el.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          lastMarkerClickAt = Date.now();
+          callbacks.onSelect(kind, item.id);
+        });
+        el.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            callbacks.onSelect(kind, item.id);
+          }
+        });
+        el.addEventListener("mouseenter", () => {
+          const rect = el.getBoundingClientRect();
+          const mapRect = container.getBoundingClientRect();
+          const sub =
+            kind === "existing"
+              ? `${item.basic && item.basic.operator ? item.basic.operator + " · " : ""}${item.infrastructure.power_kw != null ? fmtNum(item.infrastructure.power_kw, 1) + " kW" : "Power N/A"} · ${item.bi.cells_within_radius} cells in ${item.geo.coverage_radius_km} km`
+              : `${item.optimizer_selected ? "OPTIMIZER SELECTED · " : "PROPOSED · "}${item.bi.baseline_uncovered_cells_within_radius} newly coverable cells`;
+          callbacks.onHoverTooltip(
+            { x: rect.left - mapRect.left + 20, y: rect.top - mapRect.top },
+            `<div class="map-tooltip-title">${esc(item.name || item.id)}</div><div class="map-tooltip-meta">${esc(sub)}</div>`
+          );
+        });
+        el.addEventListener("mouseleave", () => callbacks.onHoverTooltip(null));
+
+        const anchorType = kind === "candidate" ? "center" : "bottom";
+        const m = new window.maplibregl.Marker({ element: el, anchor: anchorType })
+          .setLngLat([item.longitude, item.latitude])
+          .addTo(map);
+        return m;
+      }
+
+      function renderGroup(items, show, kind, thresholdPx) {
+        if (!show || !items || !items.length) return;
+        const isCandidate = kind === "candidate";
+        const projected = items.map((item) => ({
+          item,
+          pt: map.project([item.longitude, item.latitude]),
+        }));
+        const visited = new Array(projected.length).fill(false);
+
+        for (let i = 0; i < projected.length; i++) {
+          if (visited[i]) continue;
+          visited[i] = true;
+          const members = [projected[i].item];
+          if (thresholdPx > 0) {
+            for (let j = i + 1; j < projected.length; j++) {
+              if (visited[j]) continue;
+              const dx = projected[i].pt.x - projected[j].pt.x;
+              const dy = projected[i].pt.y - projected[j].pt.y;
+              if (Math.hypot(dx, dy) <= thresholdPx) {
+                visited[j] = true;
+                members.push(projected[j].item);
+              }
+            }
+          }
+
+          if (members.length === 1) {
+            const item = members[0];
+            const mKey = `${kind}:${item.id}`;
+            keepIndividual.add(mKey);
+            if (!isCandidate) {
+              auditIndividuals.push(item.id);
+              stationCoords[item.id] = [item.longitude, item.latitude];
+            }
+            if (!activeMarkers.has(mKey)) {
+              activeMarkers.set(mKey, createItemMarker(item, kind, mKey));
+            } else {
+              // Ensure exact recorded geographic coordinates remain unchanged
+              const existingM = activeMarkers.get(mKey);
+              const ll = existingM.getLngLat();
+              if (Math.abs(ll.lng - item.longitude) > 1e-7 || Math.abs(ll.lat - item.latitude) > 1e-7) {
+                existingM.setLngLat([item.longitude, item.latitude]);
+              }
+              existingM.getElement().classList.toggle("selected", mKey === selectedKey);
             }
           } else {
-            const id = props.id;
-            const kind = isCandidate ? "candidate" : "existing";
-            const mKey = `${kind}:${id}`;
-            if (seen.has(mKey)) continue;
-            seen.add(mKey);
-            keepIndividual.add(mKey);
-            if (!activeMarkers.has(mKey)) {
-              const item = isCandidate ? candidateLookup.get(id) : stationLookup.get(id);
-              if (!item) continue;
-              const styleKind = isCandidate
-                ? item.optimizer_selected
-                  ? "optimized"
-                  : "candidate"
-                : item.marker_style || "existing";
-              const wrap = document.createElement("div");
-              wrap.innerHTML = buildMarkerHTML(item, styleKind, selectedKey === mKey).trim();
-              const el = wrap.firstElementChild;
+            // Deterministic cluster keyed by sorted member IDs
+            const memberIds = members.map((m) => m.id).sort();
+            const cKey = `${kind}:cluster:${memberIds.join("|")}`;
+            keepClusters.add(cKey);
+            const meanLon = members.reduce((acc, m) => acc + m.longitude, 0) / members.length;
+            const meanLat = members.reduce((acc, m) => acc + m.latitude, 0) / members.length;
+            if (!isCandidate) {
+              auditClusters.push({ memberIds, count: members.length, center: [meanLon, meanLat] });
+              members.forEach((m) => { stationCoords[m.id] = [m.longitude, m.latitude]; });
+            }
+            if (!clusterMarkers.has(cKey)) {
+              const el = document.createElement("div");
+              el.className = `ev-cluster-marker ${isCandidate ? "cand-cluster" : "bee-cluster"}`;
+              el.dataset.clusterKind = kind;
+              el.dataset.clusterCount = String(members.length);
+              el.innerHTML = `<span>${members.length}</span><small>${isCandidate ? "MODEL" : "BEE"}</small>`;
+              el.title = `Cluster of ${members.length} ${isCandidate ? "modelled candidates" : "BEE-listed stations"}:\n${members.map((m) => m.name || m.id).join("\n")}\nClick to zoom in`;
               el.addEventListener("click", (ev) => {
                 ev.stopPropagation();
-                lastMarkerClickAt = Date.now();
-                callbacks.onSelect(kind, id);
-              });
-              el.addEventListener("keydown", (ev) => {
-                if (ev.key === "Enter" || ev.key === " ") {
-                  ev.preventDefault();
-                  callbacks.onSelect(kind, id);
+                const lons = members.map((m) => m.longitude);
+                const lats = members.map((m) => m.latitude);
+                const minLo = Math.min(...lons), maxLo = Math.max(...lons);
+                const minLa = Math.min(...lats), maxLa = Math.max(...lats);
+                if (maxLo - minLo < 0.0005 && maxLa - minLa < 0.0005) {
+                  map.easeTo({ center: [meanLon, meanLat], zoom: Math.max(map.getZoom() + 2.2, 15.6), duration: REDUCED_MOTION ? 0 : 500 });
+                } else {
+                  map.fitBounds([[minLo, minLa], [maxLo, maxLa]], { padding: 90, maxZoom: 16.0, duration: REDUCED_MOTION ? 0 : 550 });
                 }
               });
-              el.addEventListener("mouseenter", () => {
-                const rect = el.getBoundingClientRect();
-                const mapRect = container.getBoundingClientRect();
-                const sub =
-                  kind === "existing"
-                    ? `${item.infrastructure.charger_current_type || ""} ${fmtNum(item.infrastructure.power_kw, 1)} kW · ${item.bi.cells_within_radius} cells in ${item.geo.coverage_radius_km} km`
-                    : `${item.optimizer_selected ? "OPTIMIZER SELECTED · " : "PROPOSED · "}${item.bi.baseline_uncovered_cells_within_radius} newly coverable cells`;
-                callbacks.onHoverTooltip(
-                  { x: rect.left - mapRect.left + 20, y: rect.top - mapRect.top },
-                  `<div class="map-tooltip-title">${esc(item.id)} — ${esc(item.name || "")}</div><div class="map-tooltip-meta">${esc(sub)}</div>`
-                );
-              });
-              el.addEventListener("mouseleave", () => callbacks.onHoverTooltip(null));
-
-              const m = new window.maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([item.longitude, item.latitude]).addTo(map);
-              activeMarkers.set(mKey, m);
+              const cm = new window.maplibregl.Marker({ element: el, anchor: "center" })
+                .setLngLat([meanLon, meanLat])
+                .addTo(map);
+              clusterMarkers.set(cKey, cm);
             }
           }
         }
       }
 
-      processSource("cm-stations-src", currentLayerState.stations, false);
-      processSource("cm-candidates-src", currentLayerState.candidates, true);
+      renderGroup(activePayload.stations || [], currentLayerState.stations, "existing", stationClusterThresholdPx);
+      renderGroup(activePayload.candidates || [], currentLayerState.candidates, "candidate", candClusterThresholdPx);
 
-      // Remove markers no longer visible/unclustered
+      const clusterSum = auditClusters.reduce((acc, c) => acc + c.count, 0);
+      lastMarkerAudit = {
+        individualIds: auditIndividuals,
+        clusters: auditClusters,
+        totalRepresented: auditIndividuals.length + clusterSum,
+        stationCoords,
+      };
+
+      // Remove markers/clusters no longer active at this zoom
       for (const [k, m] of activeMarkers.entries()) {
         if (!keepIndividual.has(k)) {
           m.remove();
@@ -680,6 +817,7 @@
           clusterMarkers.delete(k);
         }
       }
+      applyLabelCollisionAvoidance();
     }
 
     function updateBuildingCount() {
@@ -715,11 +853,12 @@
       const msg = (ev && ev.error && ev.error.message) || "";
       if (!styleFallbackApplied && /failed to fetch|networkerror|style|openfreemap|tiles/i.test(msg)) {
         styleFallbackApplied = true;
-        callbacks.onStatus("External vector basemap unavailable — displaying local KGIS boundary, OSM roads & analytical layers on dark canvas.");
+        const bgCol = basemapTheme === "light" ? "#F1F5F9" : "#080D12";
+        callbacks.onStatus(`External vector basemap unavailable — displaying local KGIS boundary, OSM roads & analytical layers on ${basemapTheme} canvas.`);
         map.setStyle({
           version: 8,
           sources: {},
-          layers: [{ id: "bg", type: "background", paint: { "background-color": "#080D12" } }],
+          layers: [{ id: "bg", type: "background", paint: { "background-color": bgCol } }],
         });
         map.once("style.load", () => {
           addDataSourcesAndLayers();
@@ -756,15 +895,25 @@
         syncHtmlMarkers();
       },
       setThematicOpacity(alpha) {
-        const a = Math.max(0.2, Math.min(1.0, Number(alpha) || 0.72));
+        const a = Math.max(0.2, Math.min(1.0, Number(alpha) || 0.45));
+        currentOpacity = a;
         if (map.getLayer("cm-demand-fill")) map.setPaintProperty("cm-demand-fill", "fill-opacity", a);
-        if (map.getLayer("cm-demand-extrusion")) map.setPaintProperty("cm-demand-extrusion", "fill-extrusion-opacity", Math.min(0.95, a + 0.1));
-        if (map.getLayer("cm-clusters-fill")) map.setPaintProperty("cm-clusters-fill", "fill-opacity", a * 0.72);
-        if (map.getLayer("cm-coverage-cells-fill")) map.setPaintProperty("cm-coverage-cells-fill", "fill-opacity", a * 0.65);
+        if (map.getLayer("cm-demand-extrusion")) map.setPaintProperty("cm-demand-extrusion", "fill-extrusion-opacity", Math.min(0.9, a + 0.14));
+        if (map.getLayer("cm-clusters-fill")) map.setPaintProperty("cm-clusters-fill", "fill-opacity", a * 0.78);
+        if (map.getLayer("cm-coverage-cells-fill")) {
+          map.setPaintProperty("cm-coverage-cells-fill", "fill-opacity", [
+            "case",
+            ["!=", ["coalesce", ["get", "newly_covered_by"], ""], ""], Math.min(0.75, a),
+            ["==", ["get", "is_covered"], true], a * 0.42,
+            a * 0.58,
+          ]);
+        }
         if (map.getLayer("cm-underserved-fill")) map.setPaintProperty("cm-underserved-fill", "fill-opacity", a * 0.55);
       },
       loadRoads(roadsGeojson) {
-        if (roadsLoaded || !roadsGeojson || !map.getSource("cm-roads")) return;
+        if (!roadsGeojson) return;
+        cachedRoadsGeojson = roadsGeojson;
+        if (roadsLoaded || !map.getSource("cm-roads")) return;
         roadsLoaded = true;
         map.getSource("cm-roads").setData(roadsGeojson);
       },
@@ -775,11 +924,44 @@
         }
       },
       updateSelectionContext(ctx) {
+        lastSelectionContext = ctx || null;
         const empty = { type: "FeatureCollection", features: [] };
         if (!map.getSource("cm-ctx-cells")) return;
         map.getSource("cm-ctx-cells").setData((ctx && ctx.coveredCells) || empty);
         map.getSource("cm-ctx-circle").setData((ctx && ctx.radiusCircle) || empty);
         map.getSource("cm-ctx-links").setData((ctx && ctx.links) || empty);
+      },
+      setBasemapTheme(theme) {
+        const nextTheme = theme === "dark" ? "dark" : "light";
+        if (nextTheme === basemapTheme) return;
+        basemapTheme = nextTheme;
+        styleFallbackApplied = false;
+        const camCenter = map.getCenter();
+        const camZoom = map.getZoom();
+        const camPitch = map.getPitch();
+        const camBearing = map.getBearing();
+        for (const m of activeMarkers.values()) m.remove();
+        activeMarkers.clear();
+        for (const m of clusterMarkers.values()) m.remove();
+        clusterMarkers.clear();
+
+        map.setStyle(basemapTheme === "light" ? OFM_LIGHT_STYLE : OFM_DARK_STYLE);
+        map.once("style.load", () => {
+          addDataSourcesAndLayers();
+          map.jumpTo({
+            center: [camCenter.lng, camCenter.lat],
+            zoom: camZoom,
+            pitch: is3D ? camPitch : 0,
+            bearing: is3D ? camBearing : 0,
+          });
+          setTimeout(() => {
+            syncHtmlMarkers();
+            updateBuildingCount();
+          }, 80);
+        });
+      },
+      getBasemapTheme() {
+        return basemapTheme;
       },
       flyTo(lon, lat, zoom) {
         map.flyTo({
@@ -790,6 +972,28 @@
           essential: true,
         });
       },
+      fitAllStations(paddingOpts) {
+        const stns = activePayload.stations || [];
+        if (!stns.length) return;
+        const lons = stns.map((s) => s.longitude);
+        const lats = stns.map((s) => s.latitude);
+        const minLo = Math.min(...lons);
+        const maxLo = Math.max(...lons);
+        const minLa = Math.min(...lats);
+        const maxLa = Math.max(...lats);
+        const pad = paddingOpts || { top: 64, bottom: 64, left: 64, right: 64 };
+        map.fitBounds([[minLo, minLa], [maxLo, maxLa]], {
+          padding: pad,
+          pitch: is3D ? 34 : 0,
+          bearing: 0,
+          maxZoom: 13.4,
+          duration: REDUCED_MOTION ? 0 : 650,
+        });
+      },
+      getMarkerAudit() {
+        return lastMarkerAudit;
+      },
+      applyLabelCollisionAvoidance,
       resetCamera() {
         if (bounds && bounds.length === 4) {
           map.fitBounds([[bounds[0], bounds[1]], [bounds[2], bounds[3]]], {
@@ -839,11 +1043,23 @@
   // ---------------------------------------------------------------------------
   function buildStationSummary(st, run, dataMode) {
     const isReal = st.data_origin === "REAL_BEE_SNAPSHOT";
+    const isVerifiedReal = st.data_origin === "REAL_VERIFIED";
     const cell = st.geo.cell;
     const radius = st.geo.coverage_radius_km;
     const roadTxt = st.geo.road && st.geo.road.nearest_road_name
-      ? `Nearest OSM road is ${st.geo.road.nearest_road_name} (${st.geo.road.nearest_road_class}, ${fmtNum(st.geo.road.nearest_road_distance_m, 1)} m away).`
+      ? `Nearest OSM road (GIS-derived) is ${st.geo.road.nearest_road_name} (${st.geo.road.nearest_road_class}, ${fmtNum(st.geo.road.nearest_road_distance_m, 1)} m away).`
       : "";
+    if (isVerifiedReal) {
+      const areaTxt = cell ? `${cell.zone_type} cell ${cell.cell_id} (modelled demand score ${fmtNum(cell.demand_score, 1)}/100)` : "Tumakuru study area";
+      const rankTxt = `Modelled analytical rank #${st.bi.rank_by_demand_within_radius} of ${st.bi.station_count} verified stations by demand weight within ${radius} km (${fmtNum(st.bi.demand_weight_within_radius, 1)} vs network mean ${fmtNum(st.bi.network_mean_demand_within_radius, 1)}).`;
+      const uniqueTxt = st.bi.unique_cells > 0
+        ? `Uniquely covers ${st.bi.unique_cells} cell(s) (${fmtNum(st.bi.unique_weight, 1)} modelled demand weight).`
+        : `All ${st.bi.cells_within_radius} cells within ${radius} km overlap with at least one peer verified station.`;
+      const gapTxt = st.bi.local_uncovered_cells > 0
+        ? `Within ${st.bi.local_area_km} km, ${st.bi.local_uncovered_cells} cell(s) remain uncovered.`
+        : `No uncovered cells remain within ${st.bi.local_area_km} km.`;
+      return `Verified BEE-listed public charging station (${st.basic.operator || "Operator"}, snapshot ${st.basic.source_date || "2025-10-26"}; operational status unverified) in ${areaTxt}. Within ${radius} km, it covers ${st.bi.cells_within_radius} grid cells (${st.bi.high_demand_cells_within_radius} high-demand). ${rankTxt} ${uniqueTxt} ${gapTxt} ${roadTxt} All analytical coverage & demand figures are Modelled / Estimated / Derived from GIS analysis.`;
+    }
     if (isReal) {
       const popTxt = cell && cell.population_estimate != null
         ? `containing cell ${cell.cell_id} (WorldPop 2020 est. ${fmtNum(cell.population_estimate, 0)} residents; ${fmtNum(st.geo.population_within_radius, 0)} within ${radius} km)`
@@ -951,12 +1167,14 @@
     if (item.kind === "existing") {
       const road = item.geo.road || {};
       const cell = item.geo.cell || {};
+      const isVerifiedReal = item.data_origin === "REAL_VERIFIED";
+      const isAnyReal = isReal || isVerifiedReal;
       const weightCaption = isReal
         ? dataMode === "real_modelled"
           ? "MODELLED POTENTIAL EV DEMAND — NOT OBSERVED SESSIONS"
           : "WorldPop 2020 Population Estimate (Context)"
-        : "SYNTHETIC demand score sum";
-      const statusBadge = isReal
+        : "Modelled / Estimated demand score sum";
+      const statusBadge = isAnyReal
         ? item.basic.operational_status_verified
           ? '<span class="badge badge-teal">VERIFIED OPERATIONAL</span>'
           : '<span class="badge badge-warn">BEE-LISTED · STATUS UNVERIFIED</span>'
@@ -970,9 +1188,9 @@
             <div class="detail-id">${esc(item.id)}</div>
             <h2 class="detail-name">${esc(item.name || item.id)}</h2>
             <div class="badge-row">
-              <span class="badge ${isReal ? "badge-real" : "badge-syn"}">${isReal ? "REAL · BEE SNAPSHOT" : `EXISTING · ${esc(item.data_origin)}`}</span>
+              <span class="badge ${isAnyReal ? "badge-bee" : "badge-modelled"}">${isAnyReal ? "BEE-LISTED" : `EXISTING · ${esc(item.data_origin)}`}</span>
               ${statusBadge}
-              <span class="badge badge-teal">RANK #${item.bi.rank_by_demand_within_radius}/${item.bi.station_count}</span>
+              <span class="badge badge-gis">RANK #${item.bi.rank_by_demand_within_radius}/${item.bi.station_count}</span>
             </div>
           </div>
           <button class="close-btn" id="btnCloseDetail" type="button" aria-label="Close station panel">×</button>
@@ -1020,98 +1238,100 @@
         ? dataMode === "real_modelled"
           ? "Spatial BI · Modelled Potential Proxy (Not Observed)"
           : "Spatial BI · WorldPop 2020 & Real Coverage"
-        : "Calculated · SYNTHETIC demand";
+        : "Modelled / Estimated / Derived from GIS analysis";
 
       const wtTileLabel = isReal
         ? dataMode === "real_modelled"
           ? "Proxy Wt (2 km)"
           : "Pop. in 2 km"
-        : `Demand Wt (${item.geo.coverage_radius_km} km)`;
+        : `Est. Demand Wt (${item.geo.coverage_radius_km} km)`;
 
       body.innerHTML = `
         <div class="summary-prose">${esc(buildStationSummary(item, payload.run, dataMode))}</div>
 
         <section class="detail-card">
-          <div class="detail-card-title">Station Spatial &amp; Coverage BI <span class="sub">${esc(biSubtitle)}</span></div>
+          <div class="detail-card-title">1. Station Identity <span class="sub">Factual Source Record</span></div>
+          <div class="kv-grid">
+            <div class="kv-item full"><div class="kv-k">Station Name</div><div class="kv-v">${esc(item.name || item.id)}</div></div>
+            <div class="kv-item full"><div class="kv-k">Full Source Address</div><div class="kv-v">${esc(item.basic.address || na)}</div></div>
+            ${kv("Operator", item.basic.operator)}
+            ${kv("Station ID", item.id, "mono")}
+          </div>
+        </section>
+
+        <section class="detail-card">
+          <div class="detail-card-title">2. Charger Details <span class="sub">Factual Source Record</span></div>
+          <div class="kv-grid">
+            ${kv("Power Rating", item.infrastructure.power_kw != null ? `${item.infrastructure.power_kw} kW${item.infrastructure.charger_current_type ? ` (${item.infrastructure.charger_current_type})` : ""}` : null, "mono")}
+            ${kv("Connector Type", item.infrastructure.connector_types)}
+            ${kv("Charging Points", item.infrastructure.charging_units != null ? `${item.infrastructure.charging_units} point(s)` : null, "mono")}
+            ${kv("Access Classification", item.basic.public_private)}
+          </div>
+        </section>
+
+        <section class="detail-card">
+          <div class="detail-card-title">3. Location Details <span class="sub">Verified Coords &amp; GIS Road Linkage</span></div>
+          <div class="kv-grid">
+            ${kv("Latitude", item.latitude.toFixed(6), "mono")}
+            ${kv("Longitude", item.longitude.toFixed(6), "mono")}
+            ${kv("Locality", item.basic.locality || "Tumakuru")}
+            ${kv("Study-Area Grid Cell", cell.cell_id, "mono")}
+            ${kv("Nearest OSM Road", road.nearest_road_name ? `${road.nearest_road_name} (${road.nearest_road_class || "road"})` : null)}
+            ${kv("Road Distance (GIS-derived estimate)", road.nearest_road_distance_m != null ? `${fmtNum(road.nearest_road_distance_m, 1)} m (estimated)` : null, "mono")}
+          </div>
+        </section>
+
+        <section class="detail-card">
+          <div class="detail-card-title">4. Verification Information <span class="sub">Provenance &amp; Status</span></div>
+          <div class="kv-grid">
+            ${kv("Listing Status", "BEE-listed location")}
+            ${kv("Operational Status", item.basic.operational_status_verified ? "Verified operational" : "Not verified")}
+            ${kv("Real-Time Availability", item.infrastructure.availability || "Not available")}
+            ${kv("Observed Sessions / kWh", item.infrastructure.observed_sessions || "Not available")}
+            <div class="kv-item full"><div class="kv-k">Source Name</div><div class="kv-v">${esc(item.basic.source_name || "Bureau of Energy Efficiency (BEE)")}</div></div>
+            ${kv("BEE Snapshot Date", item.basic.source_date || "2025-10-26", "mono")}
+            ${kv("Verification Date", item.basic.verification_date || "2026-11-29", "mono")}
+            ${isAnyReal && item.basic.source_url ? `<div class="kv-item full"><div class="kv-k">Source URL</div><div class="kv-v"><a href="${esc(item.basic.source_url)}" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:600;text-decoration:underline;">${esc(item.basic.source_url)}</a></div></div>` : ""}
+          </div>
+        </section>
+
+        <section class="detail-card">
+          <div class="detail-card-title">5. Analytical Information <span class="sub">Modelled / Estimated / Derived from GIS analysis</span></div>
           <div class="kpi-grid">
-            <div class="kpi-tile"><div class="kpi-tile-val">${item.bi.cells_within_radius}</div><div class="kpi-tile-lbl">Cells in ${item.geo.coverage_radius_km} km</div></div>
-            <div class="kpi-tile"><div class="kpi-tile-val teal">${fmtNum(item.bi.demand_weight_within_radius, 0)}</div><div class="kpi-tile-lbl">${esc(wtTileLabel)}</div></div>
-            <div class="kpi-tile"><div class="kpi-tile-val gold">${item.bi.unique_cells}</div><div class="kpi-tile-lbl">Uniquely Covered</div></div>
-            <div class="kpi-tile"><div class="kpi-tile-val">${item.bi.shared_cells}</div><div class="kpi-tile-lbl">Overlapping Cells</div></div>
-            <div class="kpi-tile"><div class="kpi-tile-val">${item.bi.local_underserved_cells ?? "N/A"}</div><div class="kpi-tile-lbl">Uncovered (${item.bi.local_area_km} km)</div></div>
-            <div class="kpi-tile"><div class="kpi-tile-val teal">${item.geo.stations_within_radius}</div><div class="kpi-tile-lbl">Peer Stns in ${item.geo.coverage_radius_km} km</div></div>
+            <div class="kpi-tile"><div class="kpi-tile-val">${item.bi.cells_within_radius}</div><div class="kpi-tile-lbl">Covered Cells (${item.geo.coverage_radius_km} km)</div></div>
+            <div class="kpi-tile"><div class="kpi-tile-val">${fmtNum(item.bi.demand_weight_within_radius, 0)}</div><div class="kpi-tile-lbl">${esc(wtTileLabel)}</div></div>
+            <div class="kpi-tile"><div class="kpi-tile-val">${item.bi.unique_cells}</div><div class="kpi-tile-lbl">Uniquely Covered</div></div>
+            <div class="kpi-tile"><div class="kpi-tile-val">${item.bi.local_underserved_cells ?? "N/A"}</div><div class="kpi-tile-lbl">Local Uncovered (${item.bi.local_area_km} km)</div></div>
           </div>
           ${dupNotesHtml}
           ${quirkHtml}
         </section>
 
-        <section class="detail-card">
-          <div class="detail-card-title">A. Local Distance-Band Profile <span class="sub">Covered vs uncovered</span></div>
-          ${renderDistanceBandsChart(item.bi.distance_bands || [], item.geo.coverage_radius_km, weightCaption)}
-        </section>
-
-        <section class="detail-card">
-          <div class="detail-card-title">B. Coverage Contribution <span class="sub">Unique vs overlapping peers</span></div>
-          ${renderCoverageContributionChart(item)}
-        </section>
-
-        <section class="detail-card">
-          <div class="detail-card-title">C. Nearby Station Comparison <span class="sub">Click to switch</span></div>
-          <div class="nearby-list">${nearbyHtml}</div>
-        </section>
-
-        <section class="detail-card">
-          <div class="detail-card-title">Basic Station Information <span class="sub">${isReal ? "BEE Official Record" : "Record metadata"}</span></div>
-          <div class="kv-grid">
-            ${kv("Station ID", item.id, "mono")}
-            ${kv("Classification", item.basic.existing_or_proposed)}
-            ${kv("Operator", item.basic.operator)}
-            ${kv("Access Classification", item.basic.public_private)}
-            ${kv("Latitude", item.latitude.toFixed(6), "mono")}
-            ${kv("Longitude", item.longitude.toFixed(6), "mono")}
-            ${kv("Address", item.basic.address)}
-            ${kv("Verification Status", item.basic.operational_status_display || item.basic.operational_status_raw)}
-            ${isReal ? kv("Source", item.basic.source_name) : ""}
-            ${isReal ? kv("Source Snapshot Date", item.basic.source_date, "mono") : ""}
-            ${isReal ? kv("Data Freshness", item.basic.data_freshness) : ""}
-            ${isReal ? kv("Coordinate Accuracy", item.basic.coordinate_accuracy) : ""}
+        <details class="detail-expand">
+          <summary><span>Coverage Contribution &amp; Distance Bands (GIS Estimate)</span><span>▾</span></summary>
+          <div class="detail-expand-body">
+            <div style="margin-bottom:12px;">
+              <div class="kv-k" style="margin-bottom:6px;">Coverage Contribution (Unique vs Overlapping)</div>
+              ${renderCoverageContributionChart(item)}
+            </div>
+            <div>
+              <div class="kv-k" style="margin-bottom:6px;">Local Distance-Band Profile</div>
+              ${renderDistanceBandsChart(item.bi.distance_bands || [], item.geo.coverage_radius_km, weightCaption)}
+            </div>
           </div>
-        </section>
+        </details>
 
-        <section class="detail-card">
-          <div class="detail-card-title">Charging Infrastructure <span class="sub">${isReal ? "BEE Hardware Attributes" : "Hardware attributes"}</span></div>
-          <div class="kv-grid">
-            ${kv("Charging Points", item.infrastructure.charging_units != null ? `${item.infrastructure.charging_units} point(s)` : null, "mono")}
-            ${kv("Connector Types", item.infrastructure.connector_types)}
-            ${kv("Charging Power", item.infrastructure.power_kw != null ? `${item.infrastructure.power_kw} kW${item.infrastructure.charger_current_type ? ` (${item.infrastructure.charger_current_type})` : ""}` : null, "mono")}
-            ${kv("Speed Class (Derived)", item.infrastructure.speed_class)}
-            ${kv("Live Availability", item.infrastructure.availability)}
-            ${isReal ? kv("Observed Sessions / kWh", item.infrastructure.observed_sessions) : ""}
+        <details class="detail-expand">
+          <summary><span>Nearby Station Comparison &amp; Grid Cells</span><span>▾</span></summary>
+          <div class="detail-expand-body">
+            <div class="kv-k" style="margin-bottom:6px;">Nearby Stations (Click to Inspect)</div>
+            <div class="nearby-list">${nearbyHtml}</div>
+            <div class="kv-k" style="margin:10px 0 4px;">Adjacent Grid Cells (8-neighbour)</div>
+            <div class="chip-list">${neighChips}</div>
+            <div class="kv-k" style="margin:10px 0 4px;">Top Local Uncovered Gaps (within ${item.bi.local_area_km} km)</div>
+            <div class="chip-list">${gapsHtml}</div>
           </div>
-        </section>
-
-        <section class="detail-card">
-          <div class="detail-card-title">Geographic Intelligence <span class="sub">KGIS Grid · WorldPop · OSM Roads</span></div>
-          <div class="kv-grid">
-            ${kv("Study-Area Grid Cell", cell.cell_id, "mono")}
-            ${isReal
-              ? kv("Cell WorldPop 2020 Est.", cell.population_estimate != null ? `${fmtNum(cell.population_estimate, 0)} residents (${fmtNum(cell.population_density_per_sqkm, 0)}/km²)` : null, "mono")
-              : kv("Cell Zone / Demand", cell.zone_type ? `${cell.zone_type} · ${fmtNum(cell.demand_score, 1)} (${cell.demand_category})` : null)}
-            ${isReal && dataMode === "real_modelled"
-              ? kv("Modelled Potential Demand", cell.demand_score != null ? `${fmtNum(cell.demand_score, 1)}/100 (${cell.demand_category} — Proxy, Not Observed)` : null)
-              : ""}
-            ${isReal
-              ? kv("WorldPop 2020 in 2 km", item.geo.population_within_radius != null ? `${fmtNum(item.geo.population_within_radius, 0)} est. residents` : null, "mono")
-              : ""}
-            ${kv("Nearest Station", item.geo.nearest_station_id ? `${item.geo.nearest_station_id} (${fmtNum(item.geo.nearest_station_distance_km, 2)} km)` : null, "mono")}
-            ${kv("Nearest OSM Road", road.nearest_road_name ? `${road.nearest_road_name} (${road.nearest_road_class}, ${fmtNum(road.nearest_road_distance_m, 1)} m)` : null)}
-            ${kv("Road Density (500 m)", road.road_length_within_500m_km != null ? `${road.road_length_within_500m_km} km (${road.major_road_segments_within_500m} major segs)` : null, "mono")}
-          </div>
-          <div class="kv-k" style="margin:9px 0 4px;">Adjacent Grid Cells (8-neighbour)</div>
-          <div class="chip-list">${neighChips}</div>
-          <div class="kv-k" style="margin:9px 0 4px;">Top Local Uncovered Gaps (within ${item.bi.local_area_km} km)</div>
-          <div class="chip-list">${gapsHtml}</div>
-        </section>`;
+        </details>`;
     } else {
       // Candidate Location BI Detail View
       const cell = item.geo.cell || {};
@@ -1240,20 +1460,22 @@
     function renderDataModeChrome() {
       const dm = payload.data_mode || "synthetic";
       const isReal = dm !== "synthetic";
+      const areaSqkm = payload.study_area && payload.study_area.area_sqkm ? Number(payload.study_area.area_sqkm).toFixed(2) : "64.12";
+      const totalCells = payload.run ? payload.run.total_cells : 315;
       const metaEl = document.getElementById("studyAreaMeta");
       if (metaEl) {
-        if (isReal) {
-          const snap = payload.snapshot || {};
-          metaEl.textContent = `${payload.study_area.name || "Tumkur CC"} · ${payload.stations.length} BEE Sites (${snap.snapshot_date || "2025-10-26"}) · ${dm === "real_modelled" ? "Modelled Demand Proxy" : "Real Locations Only"}`;
-        } else {
-          metaEl.textContent = `${payload.study_area.name || "Tumakuru"} · ${payload.scenario ? payload.scenario.grid_size_m : 500} m Grid · ${payload.stations.length} Existing + ${payload.candidates.length} Proposed (SYNTHETIC)`;
-        }
+        metaEl.textContent = `Tumakuru City Corporation · ${areaSqkm} km² · ${totalCells} grid cells · ${payload.stations.length} BEE-listed locations · ${payload.candidates.length} modelled candidate sites`;
       }
+      const dirBtnLbl = document.getElementById("btnStationDirLabel");
+      if (dirBtnLbl) dirBtnLbl.textContent = `Stations (${payload.stations.length})`;
+      const dirTitle = document.getElementById("stationDirTitle");
+      if (dirTitle) dirTitle.textContent = `Stations (${payload.stations.length})`;
+
       document.getElementById("runIdBadge").textContent = payload.run ? String(payload.run.run_id || "").slice(-14) : "No Run";
 
       const pill = document.getElementById("dataProvenancePill");
       if (pill) {
-        pill.textContent = payload.provenance_banner || payload.data_mode_label || dm;
+        pill.textContent = "BEE-listed locations · Operational status unverified";
         pill.className = `datamode-pill mode-${dm}`;
       }
       document.querySelectorAll(".datamode-btn").forEach((b) => {
@@ -1264,37 +1486,21 @@
 
       // Network Snapshot KPIs
       const snapEl = document.getElementById("networkSummaryStrip");
-      if (isReal) {
-        const snap = payload.snapshot || {};
-        const covPct = dm === "real_modelled"
-          ? `${payload.run ? payload.run.demand_weighted_coverage_pct : "N/A"}%`
-          : `${payload.run ? payload.run.covered_cells_pct : "N/A"}%`;
-        const covLbl = dm === "real_modelled" ? "Proxy Wt Cov." : "Cells in 2 km";
-        snapEl.innerHTML = `
-          <div class="mini-kpi"><div class="mini-kpi-val" style="color:var(--cyan);">${payload.stations.length}</div><div class="mini-kpi-lbl">BEE Sites (Real)</div></div>
-          <div class="mini-kpi"><div class="mini-kpi-val" style="color:var(--teal);">${snap.total_charging_points ?? "N/A"}</div><div class="mini-kpi-lbl">Charging Points</div></div>
-          <div class="mini-kpi"><div class="mini-kpi-val">${covPct}</div><div class="mini-kpi-lbl">${covLbl}</div></div>
-          <div class="mini-kpi"><div class="mini-kpi-val" style="color:var(--coral);">${payload.run ? payload.run.underserved_cells : "N/A"}</div><div class="mini-kpi-lbl">Uncovered Cells</div></div>`;
-      } else {
-        snapEl.innerHTML = `
-          <div class="mini-kpi"><div class="mini-kpi-val" style="color:var(--cyan);">${payload.stations.length}</div><div class="mini-kpi-lbl">Existing (SYN)</div></div>
-          <div class="mini-kpi"><div class="mini-kpi-val" style="color:var(--teal);">${payload.candidates.length}</div><div class="mini-kpi-lbl">Candidates (SYN)</div></div>
-          <div class="mini-kpi"><div class="mini-kpi-val">${payload.run ? `${payload.run.demand_weighted_coverage_pct}%` : "N/A"}</div><div class="mini-kpi-lbl">Baseline Coverage</div></div>
-          <div class="mini-kpi"><div class="mini-kpi-val" style="color:var(--coral);">${payload.run ? payload.run.underserved_cells : "N/A"}</div><div class="mini-kpi-lbl">Underserved Cells</div></div>`;
-      }
+      snapEl.innerHTML = `
+        <div class="mini-kpi"><div class="mini-kpi-val">${payload.stations.length}</div><div class="mini-kpi-lbl">BEE-Listed</div></div>
+        <div class="mini-kpi"><div class="mini-kpi-val">${payload.candidates.length}</div><div class="mini-kpi-lbl">Modelled Sites</div></div>
+        <div class="mini-kpi"><div class="mini-kpi-val">${payload.run ? `${payload.run.demand_weighted_coverage_pct}%` : "N/A"}</div><div class="mini-kpi-lbl">Modelled Cov.</div></div>
+        <div class="mini-kpi"><div class="mini-kpi-val">${payload.run ? payload.run.underserved_cells : "N/A"}</div><div class="mini-kpi-lbl">Uncovered Cells</div></div>`;
 
       // Repopulate Jump-to-Station dropdown
-      jumpSel.innerHTML = `<option value="">Jump to station…</option>`;
+      jumpSel.innerHTML = `<option value="">Quick jump (all stations &amp; candidates)…</option>`;
       const grpStn = document.createElement("optgroup");
-      grpStn.label = isReal
-        ? `Real BEE Municipal Stations (${payload.stations.length})`
-        : `Existing Stations (${payload.stations.length} SYNTHETIC)`;
+      grpStn.label = `BEE-Listed Stations (${payload.stations.length})`;
       payload.stations.forEach((s) => {
         const opt = document.createElement("option");
         opt.value = `existing:${s.id}`;
         const pwr = s.infrastructure && s.infrastructure.power_kw != null ? `${s.infrastructure.power_kw} kW` : "";
-        const labelExtra = isReal ? `${s.basic.operator || ""} · ${pwr}` : `${s.infrastructure.charger_current_type || ""} ${pwr}`;
-        opt.textContent = `${s.id} · ${labelExtra}`.trim();
+        opt.textContent = `${s.name || s.id}${pwr ? ` · ${pwr}` : ""}`;
         grpStn.appendChild(opt);
       });
       jumpSel.appendChild(grpStn);
@@ -1337,7 +1543,7 @@
           `<strong>MODELLED POTENTIAL EV DEMAND — NOT OBSERVED CHARGING SESSIONS.</strong> Synthetic stations and synthetic optimization are excluded.`;
       } else {
         prov.innerHTML =
-          `<strong>Mode C — SYNTHETIC DEMONSTRATION DATA:</strong> ${payload.stations.length} synthetic stations, ${payload.candidates.length} synthetic candidates (Seed ${payload.scenario ? payload.scenario.random_seed : "42"}), and synthetic demand scores (0–100) for demonstrating clustering, coverage &amp; MCLP optimization.`;
+          `<strong>Verified Existing + Modelled Demand:</strong> ${payload.stations.length} verified BEE municipal stations (2025-10-26 snapshot; operational status unverified), ${payload.candidates.length} modelled candidate sites, and modelled/synthetic demand scores (Seed ${payload.scenario ? payload.scenario.random_seed : "42"}) for clustering, coverage &amp; MCLP optimization.`;
       }
     }
 
@@ -1463,15 +1669,18 @@
 
         defs.forEach((def) => {
           const available = Boolean(payload.availability[def.availKey]) && (def.key !== "buildings" || use3D);
-          const tagCls = def.tag === "SYN" ? "syn" : def.tag === "REAL" ? "real" : def.tag === "PROXY" ? "proxy" : "";
+          const tagCls = def.tagCls || "calc";
           const row = document.createElement("label");
           row.className = `layer-row ${available ? "" : "disabled"}`;
           row.innerHTML = `
             <span class="layer-row-left">
               <input type="checkbox" data-layer="${def.key}" ${state.layers[def.key] && available ? "checked" : ""} ${available ? "" : "disabled"} />
-              <span class="layer-name">${esc(def.label)}</span>
+              <span class="layer-label-wrap">
+                <span class="layer-name">${esc(def.label)}</span>
+                ${def.desc ? `<span class="layer-desc">${esc(def.desc)}</span>` : ""}
+              </span>
             </span>
-            <span class="layer-tag ${tagCls}">${def.tag}</span>`;
+            <span class="layer-tag ${tagCls}">${esc(def.tag)}</span>`;
           const cb = row.querySelector("input");
           cb.addEventListener("change", async () => {
             state.layers[def.key] = cb.checked;
@@ -1496,10 +1705,10 @@
       // Thematic layer opacity slider (updates paint properties without remounting map)
       const opWrap = document.createElement("div");
       opWrap.className = "opacity-ctrl";
-      const curOp = state.thematicOpacity != null ? state.thematicOpacity : 0.72;
+      const curOp = state.thematicOpacity != null ? state.thematicOpacity : 0.45;
       opWrap.innerHTML = `
         <div class="opacity-head"><span>Thematic Opacity</span><span id="thematicOpacityVal">${Math.round(curOp * 100)}%</span></div>
-        <input id="thematicOpacitySlider" type="range" min="0.25" max="1" step="0.05" value="${curOp}" aria-label="Thematic layer opacity" />`;
+        <input id="thematicOpacitySlider" type="range" min="0.2" max="1" step="0.05" value="${curOp}" aria-label="Thematic layer opacity" />`;
       const slider = opWrap.querySelector("input");
       slider.addEventListener("input", () => {
         state.thematicOpacity = Number(slider.value);
@@ -1512,31 +1721,21 @@
       list.appendChild(opWrap);
     }
 
-    // Dynamic Legend based on active data mode & layers
+    // Dynamic Legend based on active layers & clear provenance
     function renderLegend() {
       const box = document.getElementById("legendBox");
       const items = [];
-      const dm = state.dataMode;
-      const isReal = dm !== "synthetic";
       if (state.layers.stations) {
-        if (isReal) {
-          items.push(`<div class="legend-item"><span class="legend-icon">${evPumpSvg("bee_existing")}</span><span>BEE-Listed EV Station (Status Unverified · 2025-10-26)</span></div>`);
-          items.push(`<div class="legend-item"><span class="legend-icon">${evPumpSvg("verified_operational")}</span><span>Independently Verified Operational (0 currently verified)</span></div>`);
-        } else {
-          items.push(`<div class="legend-item"><span class="legend-icon">${evPumpSvg("existing")}</span><span>Existing EV Station (SYNTHETIC · unverified)</span></div>`);
-        }
+        items.push(`<div class="legend-item"><span class="legend-icon">${evPumpSvg("existing")}</span><span>BEE-listed location · Operational status unverified <span class="badge badge-bee" style="margin-left:4px;">BEE-LISTED</span></span></div>`);
       }
       if (state.layers.candidates && payload.availability.candidates) {
-        items.push(`<div class="legend-item"><span class="legend-icon">${evPumpSvg("candidate")}</span><span>${isReal ? "Candidate Screening Site (Preliminary)" : "Proposed Candidate Location (SYNTHETIC)"}</span></div>`);
+        items.push(`<div class="legend-item"><span class="legend-icon">${evPumpSvg("candidate")}</span><span>Modelled candidate location · Synthetic demonstration data <span class="badge badge-modelled" style="margin-left:4px;">MODELLED</span></span></div>`);
         if (payload.availability.optimization) {
           items.push(`<div class="legend-item"><span class="legend-icon">${evPumpSvg("optimized")}</span><span>MCLP Optimizer-Selected Candidate</span></div>`);
         }
       }
       if (state.layers.demand && payload.availability.demand) {
-        const dTitle = dm === "real_modelled"
-          ? "MODELLED POTENTIAL EV DEMAND — NOT OBSERVED CHARGING SESSIONS (WorldPop 2020 + OSM Roads, 0–100)"
-          : "EV Demand Score (SYNTHETIC DEMONSTRATION DATA, 0–100)";
-        items.push(`<div><div style="font-size:10.5px;color:var(--text-secondary);margin-bottom:3px;">${esc(dTitle)}</div><div class="legend-gradient"></div><div class="legend-scale"><span>0 Low</span><span>35 Med</span><span>65 High</span><span>100</span></div></div>`);
+        items.push(`<div><div style="font-size:11px;font-weight:600;margin-bottom:4px;">Estimated EV demand · Synthetic demonstration data (0–100)</div><div class="legend-gradient"></div><div class="legend-scale"><span>0 Low</span><span>35 Med</span><span>65 High</span><span>100</span></div></div>`);
       }
       if (state.layers.clusters && payload.run && payload.run.clusters && payload.run.clusters.length) {
         payload.run.clusters.forEach((c) => {
@@ -1545,67 +1744,52 @@
         });
       }
       if (state.layers.coverage_cells) {
-        items.push(`<div class="legend-item"><span class="legend-swatch" style="background:#00E5B5;"></span><span>Covered Cell (≤ ${payload.run ? payload.run.coverage_threshold_km : 2} km)</span></div>`);
-        items.push(`<div class="legend-item"><span class="legend-swatch" style="background:#FF6B6B;"></span><span>Uncovered / Underserved Cell</span></div>`);
+        items.push(`<div class="legend-item"><span class="legend-swatch" style="background:#16A34A;"></span><span>Modelled Demand Coverage (≤ ${payload.run ? payload.run.coverage_threshold_km : 2} km)</span></div>`);
+        items.push(`<div class="legend-item"><span class="legend-swatch" style="background:#EF4444;"></span><span>Uncovered / Underserved Cell</span></div>`);
         if (state.mode === "optimization" && payload.availability.optimization) {
-          items.push(`<div class="legend-item"><span class="legend-swatch" style="background:#F5B742;"></span><span>Newly Covered by Optimal Sites (+${payload.run ? payload.run.newly_covered_cells : 0})</span></div>`);
+          items.push(`<div class="legend-item"><span class="legend-swatch" style="background:#F59E0B;"></span><span>Newly Covered by Optimal Sites (+${payload.run ? payload.run.newly_covered_cells : 0})</span></div>`);
         }
       }
       if (state.layers.boundary) {
-        items.push(`<div class="legend-item"><span class="legend-swatch" style="background:transparent;border:2px dashed #00D9FF;"></span><span>Tumkur City Corp. Boundary (KGIS)</span></div>`);
+        items.push(`<div class="legend-item"><span class="legend-swatch" style="background:transparent;border:2px dashed #15803D;"></span><span>Tumkur City Corp. Boundary (KGIS)</span></div>`);
       }
       if (state.layers.context && state.selected) {
-        items.push(`<div class="legend-item"><span class="legend-swatch" style="background:#00E5B5;"></span><span>Selected Station Unique Coverage Cells</span></div>`);
+        items.push(`<div class="legend-item"><span class="legend-swatch" style="background:#16A34A;"></span><span>Selected Station Unique Coverage Cells</span></div>`);
       }
       box.innerHTML = items.length ? items.join("") : `<span style="color:var(--text-muted);font-size:11px;">Enable layers above to inspect legend.</span>`;
     }
 
-    // Mode Summary floating pill
+    // Mode Summary & Contextual Help Card (all 6 modes)
     function renderModeSummary() {
-      if (!payload.run) {
-        modeSummaryCard.hidden = true;
-        return;
+      const preset = MODE_PRESETS[state.mode];
+      const title = preset ? preset.title : state.mode;
+      const helpDesc = MODE_HELP[state.mode] || "";
+      let extraHtml = "";
+      if (payload.run) {
+        if (state.mode === "optimization" && payload.availability.optimization) {
+          const rows = (payload.run.improvement || [])
+            .slice(0, 4)
+            .map(
+              (r) =>
+                `<div style="display:flex;justify-content:space-between;font-size:11.5px;margin-top:4px;"><span>${esc(r.metric)}</span><span style="font-family:var(--font-mono);font-weight:700;color:#B45309;">${fmtNum(r.existing, 1)} → ${fmtNum(r.proposed, 1)}</span></div>`
+            )
+            .join("");
+          extraHtml =
+            `<div style="font-size:11px;margin-top:6px;font-weight:600;">Selected (p=${payload.run.station_budget_p}): ${esc(payload.run.optimizer_selected_ids.join(", "))}</div>` +
+            rows;
+        } else if (state.mode === "coverage") {
+          extraHtml =
+            `<div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:#15803D;margin-top:6px;">${payload.run.covered_cells}/${payload.run.total_cells} cells covered (${payload.run.demand_weighted_coverage_pct}% modelled demand)</div>` +
+            `<div style="font-size:11px;color:#DC2626;margin-top:2px;">${payload.run.underserved_cells} cells outside ${payload.run.coverage_threshold_km} km threshold</div>`;
+        } else if (state.mode === "clusters" && payload.availability.clusters) {
+          extraHtml = `<div style="font-size:11px;margin-top:6px;font-weight:600;">${esc(payload.run.clustering_algorithm)} (k=${payload.run.clustering_k}) · ${payload.run.total_cells} Tumakuru cells</div>`;
+        }
       }
-      const dm = state.dataMode;
-      const isReal = dm !== "synthetic";
-      if (state.mode === "optimization" && payload.availability.optimization) {
-        const rows = (payload.run.improvement || [])
-          .slice(0, 4)
-          .map(
-            (r) =>
-              `<div style="display:flex;justify-content:space-between;font-size:11px;margin-top:4px;"><span style="color:var(--text-secondary);">${esc(r.metric)}</span><span style="font-family:var(--font-mono);color:var(--gold);">${fmtNum(r.existing, 1)} → ${fmtNum(r.proposed, 1)}</span></div>`
-          )
-          .join("");
-        modeSummaryCard.innerHTML =
-          `<div class="detail-card-title" style="margin-bottom:5px;">MCLP Optimization (p=${payload.run.station_budget_p})</div>` +
-          `<div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Selected: ${esc(payload.run.optimizer_selected_ids.join(", "))}</div>` +
-          rows;
-        modeSummaryCard.hidden = false;
-      } else if (state.mode === "coverage") {
-        const wtLbl = isReal
-          ? dm === "real_modelled"
-            ? `${payload.run.demand_weighted_coverage_pct}% modelled proxy wt`
-            : `${payload.run.population_covered_pct}% WorldPop 2020 est.`
-          : `${payload.run.demand_weighted_coverage_pct}% synthetic demand wt`;
-        modeSummaryCard.innerHTML =
-          `<div class="detail-card-title" style="margin-bottom:5px;">${isReal ? "Real BEE" : "Synthetic"} Coverage (${payload.run.coverage_threshold_km} km)</div>` +
-          `<div style="font-family:var(--font-mono);font-size:12px;color:var(--teal);">${payload.run.covered_cells}/${payload.run.total_cells} cells covered (${wtLbl})</div>` +
-          `<div style="font-size:11px;color:var(--coral);margin-top:3px;">${payload.run.underserved_cells} cells outside ${payload.run.coverage_threshold_km} km threshold</div>`;
-        modeSummaryCard.hidden = false;
-      } else if (state.mode === "clusters" && payload.availability.clusters) {
-        modeSummaryCard.innerHTML =
-          `<div class="detail-card-title" style="margin-bottom:5px;">${esc(payload.run.clustering_algorithm)} (k=${payload.run.clustering_k})</div>` +
-          `<div style="font-size:11px;color:var(--text-secondary);">Mode: ${esc(payload.run.clustering_mode)} across ${payload.run.total_cells} Tumakuru cells.</div>`;
-        modeSummaryCard.hidden = false;
-      } else if (state.mode === "demand" && dm === "real_modelled") {
-        modeSummaryCard.innerHTML =
-          `<div class="detail-card-title" style="margin-bottom:5px;color:var(--teal);">Modelled Potential EV Demand</div>` +
-          `<div style="font-size:11px;color:#fde68a;">MODELLED POTENTIAL EV DEMAND — NOT OBSERVED CHARGING SESSIONS.</div>` +
-          `<div style="font-size:10.5px;color:var(--text-secondary);margin-top:3px;">50% WorldPop 2020 + 50% OSM Road Density across ${payload.run.total_cells} Tumkur CC cells.</div>`;
-        modeSummaryCard.hidden = false;
-      } else {
-        modeSummaryCard.hidden = true;
-      }
+      modeSummaryCard.innerHTML =
+        `<div class="detail-card-title" style="margin-bottom:4px;border-bottom:none;padding-bottom:0;">${esc(title)}</div>` +
+        `<div class="mode-help-desc">${esc(helpDesc)}</div>` +
+        extraHtml;
+      modeSummaryCard.hidden = false;
     }
 
     // Build Geographical Context GeoJSON for selected station/candidate
@@ -1768,16 +1952,153 @@
       renderLegend();
     }
 
+    const stationDirDrawer = document.getElementById("stationDirectory");
+    const stationSearchInput = document.getElementById("stationSearchInput");
+    const stationDirList = document.getElementById("stationDirectoryList");
+    const stationDirCount = document.getElementById("stationDirCount");
+    const btnStationDir = document.getElementById("btnStationDirectory");
+    const btnToggleLabels = document.getElementById("btnToggleLabels");
+    const btnBasemapLight = document.getElementById("btnBasemapLight");
+    const btnBasemapDark = document.getElementById("btnBasemapDark");
+    const btnToggleDiagnostics = document.getElementById("btnToggleDiagnostics");
+    const cameraHud = document.getElementById("cameraHud");
+
+    function renderStationDirectory(query = "") {
+      if (!stationDirList) return;
+      const q = String(query || "").trim().toLowerCase();
+      const allStations = payload.stations || [];
+      const filtered = q
+        ? allStations.filter((s) => {
+            const hay = `${s.name || ""} ${s.basic && s.basic.address ? s.basic.address : ""} ${s.basic && s.basic.locality ? s.basic.locality : ""} ${s.basic && s.basic.operator ? s.basic.operator : ""} ${s.id || ""}`.toLowerCase();
+            return hay.includes(q);
+          })
+        : allStations;
+      if (stationDirCount) {
+        stationDirCount.textContent = `Showing ${filtered.length} of ${allStations.length} BEE-listed stations`;
+      }
+      if (!filtered.length) {
+        stationDirList.innerHTML = `<div class="provenance-note" style="padding:12px;">No BEE-listed stations match "${esc(query)}".</div>`;
+        return;
+      }
+      stationDirList.innerHTML = filtered
+        .map((s) => {
+          const isSel = state.selected && state.selected.kind === "existing" && state.selected.id === s.id;
+          const pwr = s.infrastructure && s.infrastructure.power_kw != null ? `${s.infrastructure.power_kw} kW ${s.infrastructure.charger_current_type || ""}`.trim() : "Power N/A";
+          const op = s.basic && s.basic.operator ? s.basic.operator : "Operator N/A";
+          const addr = s.basic && s.basic.address ? s.basic.address : "Tumakuru";
+          return `
+            <button type="button" class="dir-card ${isSel ? "selected" : ""}" data-dir-id="${esc(s.id)}">
+              <div class="dir-card-title">${esc(s.name || s.id)}</div>
+              <div class="dir-card-addr">${esc(addr)}</div>
+              <div class="dir-card-meta">
+                <span class="badge badge-bee">BEE-LISTED</span>
+                <span><strong>${esc(op)}</strong> · ${esc(pwr)}</span>
+              </div>
+              <div class="dir-card-disclaimer">Operational status unverified</div>
+            </button>`;
+        })
+        .join("");
+
+      stationDirList.querySelectorAll(".dir-card").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sid = btn.getAttribute("data-dir-id");
+          if (!sid) return;
+          selectFeature("existing", sid, true);
+          renderStationDirectory(stationSearchInput ? stationSearchInput.value : "");
+          if (window.innerWidth <= 1024) closeDirectory();
+        });
+      });
+    }
+
+    function openDirectory() {
+      if (!stationDirDrawer) return;
+      renderStationDirectory(stationSearchInput ? stationSearchInput.value : "");
+      stationDirDrawer.classList.add("open");
+      stationDirDrawer.setAttribute("aria-hidden", "false");
+      if (btnStationDir) {
+        btnStationDir.classList.add("active");
+        btnStationDir.setAttribute("aria-expanded", "true");
+      }
+      // Mutual exclusion with leftDrawer on all screens and detailDrawer on narrow screens
+      if (!leftDrawer.classList.contains("collapsed")) {
+        leftDrawer.classList.add("collapsed");
+        document.getElementById("btnToggleLayers").classList.remove("active");
+        document.getElementById("btnToggleLayers").setAttribute("aria-expanded", "false");
+      }
+      if (window.innerWidth <= 1024 && detailDrawer.classList.contains("open")) {
+        closeDetail();
+      }
+      if (stationSearchInput) setTimeout(() => stationSearchInput.focus(), 80);
+    }
+
+    function closeDirectory() {
+      if (!stationDirDrawer) return;
+      stationDirDrawer.classList.remove("open");
+      stationDirDrawer.setAttribute("aria-hidden", "true");
+      if (btnStationDir) {
+        btnStationDir.classList.remove("active");
+        btnStationDir.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    function setBasemapTheme(theme) {
+      const next = theme === "dark" ? "dark" : "light";
+      document.body.setAttribute("data-map-theme", next);
+      if (btnBasemapLight) {
+        btnBasemapLight.classList.toggle("active", next === "light");
+        btnBasemapLight.setAttribute("aria-pressed", String(next === "light"));
+      }
+      if (btnBasemapDark) {
+        btnBasemapDark.classList.toggle("active", next === "dark");
+        btnBasemapDark.setAttribute("aria-pressed", String(next === "dark"));
+      }
+      if (typeof adapter.setBasemapTheme === "function") {
+        adapter.setBasemapTheme(next);
+      }
+    }
+
+    function computeViewportPadding() {
+      const w = window.innerWidth;
+      const leftOpen = leftDrawer && !leftDrawer.classList.contains("collapsed");
+      const dirOpen = stationDirDrawer && stationDirDrawer.classList.contains("open");
+      const detailOpen = detailDrawer && detailDrawer.classList.contains("open");
+      const leftPad = w > 900 ? (dirOpen ? 388 : leftOpen ? 344 : 56) : 36;
+      const rightPad = w > 900 && detailOpen ? 444 : 56;
+      return { top: 64, bottom: 56, left: leftPad, right: rightPad };
+    }
+
+    function fitAllStationsInView() {
+      if (typeof adapter.fitAllStations === "function") {
+        adapter.fitAllStations(computeViewportPadding());
+      }
+    }
+
+    function setLabelsVisible(show) {
+      state.showLabels = Boolean(show);
+      document.body.classList.toggle("show-marker-labels", state.showLabels);
+      if (btnToggleLabels) {
+        btnToggleLabels.classList.toggle("active", state.showLabels);
+        btnToggleLabels.setAttribute("aria-pressed", String(state.showLabels));
+      }
+      if (typeof adapter.applyLabelCollisionAvoidance === "function") {
+        adapter.applyLabelCollisionAvoidance();
+      }
+    }
+
     async function setMode(modeKey) {
       const preset = MODE_PRESETS[modeKey];
       if (!preset) return;
       state.mode = modeKey;
       state.layers = { ...preset.layers };
+      state.thematicOpacity = preset.defaultOpacity != null ? preset.defaultOpacity : 0.45;
       document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === modeKey));
-      document.body.classList.toggle("show-marker-labels", Boolean(preset.labels));
+      setLabelsVisible(Boolean(preset.labels));
       renderLayerControls();
       if (state.layers.roads) await ensureRoadsLoaded();
       adapter.setLayerVisibility(state.layers);
+      if (typeof adapter.setThematicOpacity === "function") {
+        adapter.setThematicOpacity(state.thematicOpacity);
+      }
       if (use3D && adapter.is3D) adapter.set3DMode(true, preset.pitch3D);
       renderLegend();
       renderModeSummary();
@@ -1837,8 +2158,11 @@
       const collapsed = leftDrawer.classList.toggle("collapsed");
       e.currentTarget.classList.toggle("active", !collapsed);
       e.currentTarget.setAttribute("aria-expanded", String(!collapsed));
-      if (!collapsed && window.innerWidth <= 780 && detailDrawer.classList.contains("open")) {
-        closeDetail();
+      if (!collapsed) {
+        closeDirectory();
+        if (window.innerWidth <= 780 && detailDrawer.classList.contains("open")) {
+          closeDetail();
+        }
       }
     });
     document.getElementById("btnCloseLeft").addEventListener("click", () => {
@@ -1847,6 +2171,30 @@
       document.getElementById("btnToggleLayers").setAttribute("aria-expanded", "false");
     });
     document.getElementById("btnResetLayers").addEventListener("click", () => setMode(state.mode));
+
+    if (btnStationDir) {
+      btnStationDir.addEventListener("click", () => {
+        if (stationDirDrawer && stationDirDrawer.classList.contains("open")) closeDirectory();
+        else openDirectory();
+      });
+    }
+    const btnCloseDir = document.getElementById("btnCloseDirectory");
+    if (btnCloseDir) btnCloseDir.addEventListener("click", closeDirectory);
+    if (stationSearchInput) {
+      stationSearchInput.addEventListener("input", () => renderStationDirectory(stationSearchInput.value));
+    }
+    if (btnBasemapLight) btnBasemapLight.addEventListener("click", () => setBasemapTheme("light"));
+    if (btnBasemapDark) btnBasemapDark.addEventListener("click", () => setBasemapTheme("dark"));
+    const btnFitAll = document.getElementById("btnFitAllStations");
+    if (btnFitAll) btnFitAll.addEventListener("click", fitAllStationsInView);
+    if (btnToggleLabels) btnToggleLabels.addEventListener("click", () => setLabelsVisible(!state.showLabels));
+    if (btnToggleDiagnostics && cameraHud) {
+      btnToggleDiagnostics.addEventListener("click", () => {
+        const nextHidden = !cameraHud.hidden;
+        cameraHud.hidden = nextHidden;
+        btnToggleDiagnostics.setAttribute("aria-expanded", String(!nextHidden));
+      });
+    }
 
     const btnView3D = document.getElementById("btnView3D");
     btnView3D.addEventListener("click", () => {
@@ -1928,6 +2276,8 @@
     renderLayerControls();
     renderLegend();
     renderModeSummary();
+    renderStationDirectory("");
+    if (state.layers.roads) ensureRoadsLoaded();
 
     // Apply optional initial view mode (?view=optimization|clusters|coverage|demand|stations|infrastructure)
     const reqView = urlParams.get("view");
@@ -1949,6 +2299,8 @@
       getState: () => ({
         engine: adapter.engineName,
         is3D: adapter.is3D,
+        basemapTheme: typeof adapter.getBasemapTheme === "function" ? adapter.getBasemapTheme() : "light",
+        showLabels: Boolean(state.showLabels),
         dataMode: state.dataMode,
         dataModeLabel: payload.data_mode_label || state.dataMode,
         mode: state.mode,
@@ -1962,6 +2314,12 @@
       }),
       getDataMode: () => state.dataMode,
       setDataMode,
+      setBasemapTheme,
+      openDirectory,
+      closeDirectory,
+      setLabelsVisible,
+      fitAllStations: fitAllStationsInView,
+      getMarkerAudit: () => (typeof adapter.getMarkerAudit === "function" ? adapter.getMarkerAudit() : null),
       getStations: () => payload.stations.map((s) => ({ id: s.id, name: s.name, lat: s.latitude, lon: s.longitude, origin: s.data_origin })),
       getCandidates: () => payload.candidates.map((c) => ({ id: c.id, selected: c.optimizer_selected, lat: c.latitude, lon: c.longitude })),
       select: (kind, id) => selectFeature(kind, id, true),

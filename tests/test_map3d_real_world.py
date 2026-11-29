@@ -78,6 +78,6 @@ def test_starlette_map3d_mode_query_params_and_html_selector() -> None:
     assert resp_syn.status_code == 200
     data_syn = json.loads(resp_syn.body.decode("utf-8"))
     assert data_syn["data_mode"] == "synthetic"
-    assert len(data_syn["stations"]) == 12
+    assert len(data_syn["stations"]) == 18
     assert len(data_syn["candidates"]) == 40
     assert len(data_syn["grid_geojson"]["features"]) == 315

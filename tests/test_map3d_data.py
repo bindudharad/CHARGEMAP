@@ -87,7 +87,7 @@ def test_starlette_map3d_and_regression_routes() -> None:
     r_data = asyncio.run(api_map3d_data(None))  # type: ignore[arg-type]
     assert r_data.status_code == 200
     data = json.loads(r_data.body.decode("utf-8"))
-    assert len(data["stations"]) == 12
+    assert len(data["stations"]) == 18
     assert len(data["candidates"]) == 40
 
     r_roads = asyncio.run(api_map3d_roads(None))  # type: ignore[arg-type]

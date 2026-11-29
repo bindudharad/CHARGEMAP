@@ -37,7 +37,7 @@ def build_inner_analyze_html(page_shell: Callable[..., str]) -> str:
     <div class="provenance-strip">
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         <span class="badge badge-gis">{icon('status-verified', 13)} Verified GIS: Tumakuru KGIS + OSM Roads</span>
-        <span class="badge badge-syn">{icon('status-synthetic', 13)} Synthetic Demo Data (Seed 42 · 315 Cells · 12 Stations · 40 Candidates)</span>
+        <span class="badge badge-syn">{icon('status-synthetic', 13)} 18 Verified BEE Stations + Modelled Demand (Seed 42 · 315 Cells · 40 Candidates)</span>
         <span class="badge badge-live">{icon('ev-capacity', 13)} Live Python Calculations (NumPy)</span>
       </div>
     </div>
@@ -722,7 +722,7 @@ def build_inner_optimize_html(page_shell: Callable[..., str]) -> str:
     </div>
     <div class="provenance-strip">
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-        <span class="badge badge-syn">{icon('status-synthetic', 13)} Synthetic Demo Data (12 Existing · 40 Candidates · 315 Cells · Seed 42)</span>
+        <span class="badge badge-syn">{icon('status-synthetic', 13)} 18 Verified Existing · 40 Modelled Candidates · 315 Cells (Seed 42)</span>
         <span class="badge badge-live">{icon('opt-result', 13)} Exact SciPy HiGHS MILP (MCLP)</span>
       </div>
       <span id="optSolverBadge" style="font-family:var(--mono);font-size:11.5px;color:var(--teal-bright);display:inline-flex;align-items:center;gap:6px;">{icon('status-loading', 13, 'cm-ico-spin')} Solving…</span>
