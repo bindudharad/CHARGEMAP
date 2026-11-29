@@ -29,3 +29,6 @@ data/processed/*.geojson
 data/processed/*.csv
 
 .vercel
+
+# Required for ChargeMap Vercel deployment
+!data/processed/grid_cells_500m.geojson
