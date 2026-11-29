@@ -197,9 +197,10 @@ def build_inner_analyze_html(page_shell: Callable[..., str]) -> str:
             <option value="dbscan">DBSCAN (Density)</option>
           </select>
         </div>
-        <div class="ctrl">
+        <div class="ctrl" id="clustKGroup">
           <label for="clustK">{icon('geo-cluster', 13)} Clusters (k): <strong id="clustKVal" style="color:var(--cyan);">4</strong></label>
           <input id="clustK" type="range" min="2" max="8" step="1" value="4" />
+          <small id="clustKNote" style="display:none;font-size:11px;color:var(--muted);line-height:1.3;">DBSCAN determines cluster count from eps and min_samples (k is not used).</small>
         </div>
         <div class="ctrl">
           <label for="clustMode">{icon('nav-settings', 13)} Feature Mode</label>
@@ -567,15 +568,32 @@ def build_inner_analyze_html(page_shell: Callable[..., str]) -> str:
       </div>`;
   }
 
+  function syncClusterAlgoControls() {
+    const algo = document.getElementById('clustAlgo').value;
+    const kInput = document.getElementById('clustK');
+    const kVal = document.getElementById('clustKVal');
+    const kNote = document.getElementById('clustKNote');
+    const isDbscan = algo === 'dbscan';
+    kInput.disabled = isDbscan;
+    kInput.style.opacity = isDbscan ? '0.45' : '1';
+    kVal.textContent = isDbscan ? 'Auto' : kInput.value;
+    if (kNote) kNote.style.display = isDbscan ? 'block' : 'none';
+  }
+
   async function loadClustering() {
     clustLoaded = true;
+    syncClusterAlgoControls();
     const k = Number(document.getElementById('clustK').value);
     const mode = document.getElementById('clustMode').value;
     const algo = document.getElementById('clustAlgo').value;
-    document.getElementById('clustKVal').textContent = k;
-    document.getElementById('btnViewClusters3D').href = `/map?view=clusters&k=${k}&cmode=${mode}&calgo=${algo}`;
+    const queryUrl = algo === 'dbscan'
+      ? `/api/analyze/clustering?mode=${mode}&algo=${algo}`
+      : `/api/analyze/clustering?k=${k}&mode=${mode}&algo=${algo}`;
+    document.getElementById('btnViewClusters3D').href = algo === 'dbscan'
+      ? `/map?view=clusters&cmode=${mode}&calgo=${algo}`
+      : `/map?view=clusters&k=${k}&cmode=${mode}&calgo=${algo}`;
 
-    const res = await fetch(`/api/analyze/clustering?k=${k}&mode=${mode}&algo=${algo}`);
+    const res = await fetch(queryUrl);
     const data = await res.json();
     lastClusterData = data;
     loadClusteringSweep(mode, k);
@@ -628,7 +646,10 @@ def build_inner_analyze_html(page_shell: Callable[..., str]) -> str:
           const k = Number(document.getElementById('clustK').value);
           const mode = document.getElementById('clustMode').value;
           const algo = document.getElementById('clustAlgo').value;
-          const res = await fetch(`/api/analyze/clustering?k=${k}&mode=${mode}&algo=${algo}`, { signal });
+          const url = algo === 'dbscan'
+            ? `/api/analyze/clustering?mode=${mode}&algo=${algo}`
+            : `/api/analyze/clustering?k=${k}&mode=${mode}&algo=${algo}`;
+          const res = await fetch(url, { signal });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           return await res.json();
         },
@@ -649,7 +670,7 @@ def build_inner_analyze_html(page_shell: Callable[..., str]) -> str:
     const data = await res.json();
     document.getElementById('integrityKpis').innerHTML = `
       <div class="kpi"><div class="kpi-val" style="color:var(--teal-bright);">${esc(data.overall_status)}</div><div class="kpi-lbl">Overall Dataset Integrity</div><div class="kpi-note">${data.checks_passed}/${data.checks_total} CHECKS PASSED</div></div>
-      <div class="kpi"><div class="kpi-val" style="font-size:15px;line-height:1.3;font-family:var(--mono);color:var(--cyan);">${esc(data.scenario_id)}</div><div class="kpi-lbl">Reproducible Scenario ID</div><div class="kpi-note">FIXED RANDOM SEED = ${data.random_seed}</div></div>
+      <div class="kpi"><div class="kpi-val" title="${esc(data.scenario_id)}" style="font-size:clamp(11.5px, 1.05vw, 13.5px);line-height:1.35;font-family:var(--mono);color:var(--cyan);overflow-wrap:anywhere;word-break:normal;">${esc(data.scenario_id)}</div><div class="kpi-lbl">Reproducible Scenario ID</div><div class="kpi-note">FIXED RANDOM SEED = ${data.random_seed}</div></div>
       <div class="kpi"><div class="kpi-val" style="color:var(--amber);">${data.future_work.length}</div><div class="kpi-lbl">Documented Future Work Pillars</div><div class="kpi-note">REAL-WORLD EXTENSION SCOPE</div></div>
       <div class="kpi"><div class="kpi-val" style="color:var(--cyan);">100%</div><div class="kpi-lbl">Provenance Separation</div><div class="kpi-note">VERIFIED GIS VS SYNTHETIC DEMO</div></div>
     `;

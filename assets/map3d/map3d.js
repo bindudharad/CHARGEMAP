@@ -510,6 +510,7 @@
       });
 
       // Grid hover tooltip + click-to-inspect grid cell across all grid/thematic layers
+      let lastMarkerClickAt = 0;
       const cellClickLayers = [
         "cm-grid-fill",
         "cm-demand-fill",
@@ -535,6 +536,11 @@
           callbacks.onHoverTooltip(null);
         });
         map.on("click", lid, (e) => {
+          if (Date.now() - lastMarkerClickAt < 300) return;
+          const origTarget = e.originalEvent && e.originalEvent.target;
+          if (origTarget && typeof origTarget.closest === "function" && origTarget.closest(".ev-marker, .ev-cluster-marker")) {
+            return;
+          }
           if (!e.features || !e.features.length) return;
           const cid = e.features[0].properties && e.features[0].properties.cell_id;
           if (cid && typeof callbacks.onSelectCell === "function") {
@@ -628,6 +634,7 @@
               const el = wrap.firstElementChild;
               el.addEventListener("click", (ev) => {
                 ev.stopPropagation();
+                lastMarkerClickAt = Date.now();
                 callbacks.onSelect(kind, id);
               });
               el.addEventListener("keydown", (ev) => {
@@ -1291,6 +1298,7 @@
       jumpSel.appendChild(grpStn);
 
       const optCands = (payload.candidates || []).filter((c) => c.optimizer_selected);
+      const otherCands = (payload.candidates || []).filter((c) => !c.optimizer_selected);
       if (optCands.length) {
         const grpOpt = document.createElement("optgroup");
         grpOpt.label = `Optimizer Selected Candidates (${optCands.length})`;
@@ -1301,10 +1309,11 @@
           grpOpt.appendChild(opt);
         });
         jumpSel.appendChild(grpOpt);
-      } else if (payload.candidates && payload.candidates.length) {
+      }
+      if (otherCands.length) {
         const grpCand = document.createElement("optgroup");
-        grpCand.label = `Candidate Screening Sites (${payload.candidates.length})`;
-        payload.candidates.slice(0, 20).forEach((c) => {
+        grpCand.label = `Proposed Candidates (${otherCands.length})`;
+        otherCands.forEach((c) => {
           const opt = document.createElement("option");
           opt.value = `candidate:${c.id}`;
           opt.textContent = `${c.id} · ${c.feasibility_class || c.site_type || ""}`;
@@ -1420,6 +1429,18 @@
       if (state.roadsData) adapter.loadRoads(state.roadsData);
     }
 
+    function updateLayerGroupCounts() {
+      const list = document.getElementById("layerControlList");
+      if (!list) return;
+      const badges = list.querySelectorAll(".layer-group-cnt[data-group-id]");
+      badges.forEach((badge) => {
+        const gid = badge.getAttribute("data-group-id");
+        const defs = LAYER_DEFS.filter((d) => d.group === gid);
+        const activeCnt = defs.filter((d) => state.layers[d.key] && payload.availability[d.availKey]).length;
+        badge.textContent = `${activeCnt}/${defs.length}`;
+      });
+    }
+
     // Render Grouped Layer Controls (5 semantic groups + thematic conflict resolution + opacity slider)
     function renderLayerControls() {
       const list = document.getElementById("layerControlList");
@@ -1434,7 +1455,7 @@
         details.className = "layer-group";
         details.open = true;
         const activeCnt = defs.filter((d) => state.layers[d.key] && payload.availability[d.availKey]).length;
-        details.innerHTML = `<summary class="layer-group-head"><span>${esc(grp.title)}</span><span class="layer-group-cnt">${activeCnt}/${defs.length}</span></summary>`;
+        details.innerHTML = `<summary class="layer-group-head"><span>${esc(grp.title)}</span><span class="layer-group-cnt" data-group-id="${esc(grp.id)}">${activeCnt}/${defs.length}</span></summary>`;
         const body = document.createElement("div");
         body.className = "layer-group-body";
 
@@ -1460,6 +1481,7 @@
               renderLayerControls();
             }
             if (def.key === "roads" && cb.checked) await ensureRoadsLoaded();
+            updateLayerGroupCounts();
             adapter.setLayerVisibility(state.layers);
             renderLegend();
           });
@@ -1635,7 +1657,14 @@
       detailDrawer.classList.add("open");
       detailDrawer.setAttribute("aria-hidden", "false");
       document.body.classList.add("detail-open");
-      jumpSel.value = `${kind}:${id}`;
+      if (window.innerWidth <= 780 && !leftDrawer.classList.contains("collapsed")) {
+        leftDrawer.classList.add("collapsed");
+        document.getElementById("btnToggleLayers").classList.remove("active");
+        document.getElementById("btnToggleLayers").setAttribute("aria-expanded", "false");
+      }
+      const targetVal = `${kind}:${id}`;
+      const hasOption = Array.from(jumpSel.options).some((o) => o.value === targetVal);
+      jumpSel.value = hasOption ? targetVal : "";
       renderLegend();
     }
 
@@ -1717,6 +1746,11 @@
       detailDrawer.classList.add("open");
       detailDrawer.setAttribute("aria-hidden", "false");
       document.body.classList.add("detail-open");
+      if (window.innerWidth <= 780 && !leftDrawer.classList.contains("collapsed")) {
+        leftDrawer.classList.add("collapsed");
+        document.getElementById("btnToggleLayers").classList.remove("active");
+        document.getElementById("btnToggleLayers").setAttribute("aria-expanded", "false");
+      }
       jumpSel.value = "";
       renderLegend();
     }
@@ -1801,6 +1835,9 @@
       const collapsed = leftDrawer.classList.toggle("collapsed");
       e.currentTarget.classList.toggle("active", !collapsed);
       e.currentTarget.setAttribute("aria-expanded", String(!collapsed));
+      if (!collapsed && window.innerWidth <= 780 && detailDrawer.classList.contains("open")) {
+        closeDetail();
+      }
     });
     document.getElementById("btnCloseLeft").addEventListener("click", () => {
       leftDrawer.classList.add("collapsed");
@@ -1819,12 +1856,45 @@
     });
 
     document.getElementById("btnResetCamera").addEventListener("click", () => adapter.resetCamera());
-    document.getElementById("btnFullscreen").addEventListener("click", () => {
+    const btnFullscreen = document.getElementById("btnFullscreen");
+    function syncFullscreenUI(isFs) {
+      btnFullscreen.classList.toggle("active", isFs);
+      btnFullscreen.setAttribute("aria-pressed", String(isFs));
+      btnFullscreen.textContent = isFs ? "Exit Full" : "Full";
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+    }
+    document.addEventListener("fullscreenchange", () => {
+      const active = Boolean(document.fullscreenElement) || document.body.classList.contains("cm-fullscreen");
+      syncFullscreenUI(active);
+    });
+    btnFullscreen.addEventListener("click", async () => {
       const el = document.documentElement;
-      if (!document.fullscreenElement) {
-        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-      } else if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
+      const isNativeFs = Boolean(document.fullscreenElement);
+      const isCssFs = document.body.classList.contains("cm-fullscreen");
+      if (!isNativeFs && !isCssFs) {
+        let enteredNative = false;
+        if (el.requestFullscreen) {
+          try {
+            await el.requestFullscreen();
+            enteredNative = Boolean(document.fullscreenElement);
+          } catch (_err) {
+            enteredNative = false;
+          }
+        }
+        if (!enteredNative) {
+          document.body.classList.add("cm-fullscreen");
+        }
+        syncFullscreenUI(true);
+      } else {
+        if (isNativeFs && document.exitFullscreen) {
+          try {
+            await document.exitFullscreen();
+          } catch (_err) {
+            // ignore
+          }
+        }
+        document.body.classList.remove("cm-fullscreen");
+        syncFullscreenUI(false);
       }
     });
 

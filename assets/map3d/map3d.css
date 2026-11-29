@@ -1701,6 +1701,42 @@ html, body { background: #F5F7F2 !important; color: #182019 !important; }
 }
 .nav-btn:hover { background: #EDF5E9 !important; border-color: #4CBB17 !important; }
 .map-tooltip { background: #182019 !important; color: #F5F7F2 !important; border: 1px solid #4CBB17 !important; }
+.map-tooltip-title { color: #F5F7F2 !important; }
+.map-tooltip-meta { color: #C9D8CC !important; }
+@media (min-width: 781px) {
+  body.detail-open .nav-dock {
+    right: calc(var(--right-w) + 24px) !important;
+  }
+  body.detail-open .camera-hud {
+    max-width: calc(100% - var(--right-w) - 48px);
+  }
+}
+body.cm-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 9999 !important;
+}
+body.cm-fullscreen .topbar,
+body.cm-fullscreen .datamode-bar {
+  display: none !important;
+}
+body.cm-fullscreen .map-shell {
+  height: 100vh !important;
+}
+@media (max-width: 780px) {
+  .left-drawer {
+    z-index: 1135 !important;
+  }
+  .detail-drawer {
+    top: 8px !important;
+    bottom: 0 !important;
+    height: auto !important;
+    max-height: calc(100% - 8px) !important;
+    z-index: 1120 !important;
+  }
+}
 .close-btn { color: #182019 !important; background: #F5F7F2 !important; border: 1px solid #E1E9DD !important; }
 .close-btn:hover { background: #EDF5E9 !important; border-color: #4CBB17 !important; }
 .kv-row { border-bottom-color: #E1E9DD !important; color: #687468 !important; }

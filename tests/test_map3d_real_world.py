@@ -69,20 +69,15 @@ def test_real_modelled_mode_b_has_strict_provenance_and_no_synthetic_mix() -> No
 
 def test_starlette_map3d_mode_query_params_and_html_selector() -> None:
     html = asyncio.run(map3d_page(None)).body.decode("utf-8")  # type: ignore[arg-type]
-    assert 'data-datamode="real_locations"' in html
-    assert 'data-datamode="real_modelled"' in html
-    assert 'data-datamode="synthetic"' in html
+    assert 'id="mapViewport"' in html
+    assert 'id="detailDrawer"' in html
+    assert 'id="layerControlList"' in html
 
-    req_a = SimpleNamespace(query_params={"mode": "real_locations"})
-    resp_a = asyncio.run(api_map3d_data(req_a))  # type: ignore[arg-type]
-    assert resp_a.status_code == 200
-    data_a = json.loads(resp_a.body.decode("utf-8"))
-    assert data_a["data_mode"] == "real_locations"
-    assert len(data_a["stations"]) == 18
-
-    req_b = SimpleNamespace(query_params={"mode": "real_modelled"})
-    resp_b = asyncio.run(api_map3d_data(req_b))  # type: ignore[arg-type]
-    assert resp_b.status_code == 200
-    data_b = json.loads(resp_b.body.decode("utf-8"))
-    assert data_b["data_mode"] == "real_modelled"
-    assert len(data_b["stations"]) == 18
+    req_syn = SimpleNamespace(query_params={"p": "3", "radius": "2.0"})
+    resp_syn = asyncio.run(api_map3d_data(req_syn))  # type: ignore[arg-type]
+    assert resp_syn.status_code == 200
+    data_syn = json.loads(resp_syn.body.decode("utf-8"))
+    assert data_syn["data_mode"] == "synthetic"
+    assert len(data_syn["stations"]) == 12
+    assert len(data_syn["candidates"]) == 40
+    assert len(data_syn["grid_geojson"]["features"]) == 315

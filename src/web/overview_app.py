@@ -45,7 +45,9 @@ OVERVIEW_ASSETS_DIR = ASSETS_DIR / "overview"
 MAP3D_ASSETS_DIR = ASSETS_DIR / "map3d"
 
 
-def _qp_int(request: Request, name: str, default: int) -> int:
+def _qp_int(request: Request | None, name: str, default: int) -> int:
+    if request is None:
+        return default
     try:
         val = request.query_params.get(name)
         return int(float(val)) if val is not None and val != "" else default
@@ -53,12 +55,73 @@ def _qp_int(request: Request, name: str, default: int) -> int:
         return default
 
 
-def _qp_float(request: Request, name: str, default: float) -> float:
+def _qp_float(request: Request | None, name: str, default: float) -> float:
+    if request is None:
+        return default
     try:
         val = request.query_params.get(name)
         return float(val) if val is not None and val != "" else default
     except (TypeError, ValueError):
         return default
+
+
+def _parse_validated_opt_params(
+    request: Request | None,
+) -> tuple[dict[str, Any] | None, JSONResponse | None]:
+    """Strictly parse and validate optimization/map parameters without silently clamping invalid inputs."""
+    params = request.query_params if request is not None else {}
+
+    def _parse_int(name: str, default: int, min_v: int, max_v: int) -> tuple[int | None, JSONResponse | None]:
+        raw = params.get(name)
+        if raw is None or raw == "":
+            return default, None
+        try:
+            fval = float(raw)
+            if not fval.is_integer():
+                return None, JSONResponse({"error": f"Invalid integer parameter {name}='{raw}'."}, status_code=400)
+            ival = int(fval)
+        except (TypeError, ValueError):
+            return None, JSONResponse({"error": f"Non-numeric parameter {name}='{raw}'."}, status_code=400)
+        if ival < min_v or ival > max_v:
+            return None, JSONResponse(
+                {"error": f"Invalid parameter {name}={ival}; must be between {min_v} and {max_v}."},
+                status_code=400,
+            )
+        return ival, None
+
+    def _parse_float(name: str, default: float, min_v: float, max_v: float, strict_gt: bool = False) -> tuple[float | None, JSONResponse | None]:
+        raw = params.get(name)
+        if raw is None or raw == "":
+            return default, None
+        try:
+            fval = float(raw)
+        except (TypeError, ValueError):
+            return None, JSONResponse({"error": f"Non-numeric parameter {name}='{raw}'."}, status_code=400)
+        import math
+        if not math.isfinite(fval):
+            return None, JSONResponse({"error": f"Non-finite parameter {name}='{raw}'."}, status_code=400)
+        too_low = (fval <= min_v) if strict_gt else (fval < min_v)
+        if too_low or fval > max_v:
+            op = ">" if strict_gt else ">="
+            return None, JSONResponse(
+                {"error": f"Invalid parameter {name}={fval}; must be {op} {min_v} and <= {max_v}."},
+                status_code=400,
+            )
+        return fval, None
+
+    p, err = _parse_int("p", DEFAULT_STATION_BUDGET_P, 1, 40)
+    if err:
+        return None, err
+    radius_km, err = _parse_float("radius", DEFAULT_COVERAGE_RADIUS_KM, 0.0, 10.0, strict_gt=True)
+    if err:
+        return None, err
+    min_sep, err = _parse_float("min_sep", 0.0, 0.0, 5.0, strict_gt=False)
+    if err:
+        return None, err
+    k, err = _parse_int("k", DEFAULT_CLUSTERING_K, 2, 8)
+    if err:
+        return None, err
+    return {"p": p, "radius": radius_km, "min_sep": min_sep, "k": k}, None
 
 
 _FROZEN_OVERVIEW_HTML_CACHE: str | None = None
@@ -183,16 +246,20 @@ async def api_overview_data(_request: Request) -> JSONResponse:
     })
 
 
-async def api_map3d_data(request: Request) -> JSONResponse:
+async def api_map3d_data(request: Request | None = None) -> JSONResponse:
     """Serve live 3D map geospatial, clustering, coverage, optimization, and station BI payload."""
-    p = _qp_int(request, "p", DEFAULT_STATION_BUDGET_P)
-    radius_km = _qp_float(request, "radius", DEFAULT_COVERAGE_RADIUS_KM)
-    min_sep = _qp_float(request, "min_sep", 0.0)
-    k = _qp_int(request, "k", DEFAULT_CLUSTERING_K)
-    cmode = request.query_params.get("cmode") or "combined"
-    calgo = request.query_params.get("calgo") or "kmeans"
+    parsed, err = _parse_validated_opt_params(request)
+    if err is not None:
+        return err
+    cmode = (request.query_params.get("cmode") if request is not None else None) or "combined"
+    calgo = (request.query_params.get("calgo") if request is not None else None) or "kmeans"
     payload = build_demo_map3d_payload(
-        p=p, radius_km=radius_km, min_separation_km=min_sep, k=k, cmode=cmode, calgo=calgo
+        p=parsed["p"],
+        radius_km=parsed["radius"],
+        min_separation_km=parsed["min_sep"],
+        k=parsed["k"],
+        cmode=cmode,
+        calgo=calgo,
     )
     return JSONResponse(payload)
 
@@ -247,14 +314,16 @@ async def api_analyze_clustering_sweep(request: Request) -> JSONResponse:
 
 async def api_optimize(request: Request) -> JSONResponse:
     """Serve live baseline coverage and exact SciPy HiGHS MILP MCLP optimization."""
-    p = _qp_int(request, "p", DEFAULT_STATION_BUDGET_P)
-    radius_km = _qp_float(request, "radius", DEFAULT_COVERAGE_RADIUS_KM)
-    min_sep = _qp_float(request, "min_sep", 0.0)
-    if p < 1 or p > 40:
-        return JSONResponse({"error": f"Invalid station budget p={p}; must be between 1 and 40."}, status_code=400)
-    if radius_km <= 0.0 or radius_km > 10.0:
-        return JSONResponse({"error": f"Invalid coverage radius={radius_km}; must be > 0 and <= 10 km."}, status_code=400)
-    return JSONResponse(compute_coverage_and_optimization(p=p, radius_km=radius_km, min_separation_km=min_sep))
+    parsed, err = _parse_validated_opt_params(request)
+    if err is not None:
+        return err
+    return JSONResponse(
+        compute_coverage_and_optimization(
+            p=parsed["p"],
+            radius_km=parsed["radius"],
+            min_separation_km=parsed["min_sep"],
+        )
+    )
 
 
 async def api_integrity(_request: Request) -> JSONResponse:

@@ -111,20 +111,24 @@ def test_overview_asgi_server_routes_and_assets() -> None:
     assert status_root == 200
     assert "text/html" in headers_root.get("content-type", "")
     html_text = body_root.decode("utf-8")
-    assert "/assets/overview.css" in html_text
+    assert "/assets/ev_hero.css" in html_text
+    assert "/assets/ev_hero.js" in html_text
     assert "/assets/fonts/fonts.css" in html_text
 
     status_api, _, body_api = asyncio.run(_asgi_get(overview_app, "/api/overview-data"))
     assert status_api == 200
     data = json.loads(body_api.decode("utf-8"))
-    assert data["metrics"]["grid_cells"] == 315
+    assert data["study_area"]["total_cells"] == 315
 
     status_health, _, body_health = asyncio.run(_asgi_get(overview_app, "/health"))
     assert status_health == 200
     assert json.loads(body_health.decode("utf-8"))["status"] == "ok"
 
-    status_css, _, _ = asyncio.run(_asgi_get(overview_app, "/assets/overview.css"))
+    status_css, _, _ = asyncio.run(_asgi_get(overview_app, "/assets/ev_hero.css"))
     assert status_css == 200
+
+    status_js, _, _ = asyncio.run(_asgi_get(overview_app, "/assets/ev_hero.js"))
+    assert status_js == 200
 
     status_fonts, _, _ = asyncio.run(_asgi_get(overview_app, "/assets/fonts/fonts.css"))
     assert status_fonts == 200

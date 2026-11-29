@@ -1447,6 +1447,38 @@ def build_demo_map3d_payload(
             cluster_mix[lbl] = cluster_mix.get(lbl, 0) + 1
 
         assoc = stn["associated_cell_id"]
+        # Genuine 8-connected neighbouring grid cells around associated cell
+        assoc_neighbors: list[dict[str, Any]] = []
+        if assoc and assoc in ds["cell_index_by_id"]:
+            assoc_c = cells[ds["cell_index_by_id"][assoc]]
+            r0, c0 = assoc_c["row_index"], assoc_c["column_index"]
+            for nc_idx, nc in enumerate(cells):
+                if nc["cell_id"] == assoc:
+                    continue
+                if abs(nc["row_index"] - r0) <= 1 and abs(nc["column_index"] - c0) <= 1:
+                    assoc_neighbors.append({
+                        "cell_id": nc["cell_id"],
+                        "demand_score": round(nc["demand_score"], 2),
+                        "demand_category": nc["demand_category"],
+                        "is_covered": bool(cell_cov[nc_idx]),
+                    })
+            assoc_neighbors.sort(key=lambda r: r["demand_score"], reverse=True)
+
+        # Genuine uncovered cells within local_area_km (1.5x radius, e.g. 3 km), sorted by demand descending
+        local_gap_indices = [int(ci) for ci in np.where(local_uncov)[0]]
+        local_gap_indices.sort(key=lambda ci: float(w[ci]), reverse=True)
+        local_gap_cells = [
+            {
+                "cell_id": cells[ci]["cell_id"],
+                "gap_rank": gap_rank_by_idx.get(ci),
+                "demand_score": round(float(w[ci]), 2),
+                "demand_category": cells[ci]["demand_category"],
+                "zone_type": cells[ci]["zone_type"],
+                "distance_km": round(float(dist_row[ci]), 3),
+            }
+            for ci in local_gap_indices
+        ]
+
         station_records.append({
             "id": sid,
             "kind": "existing",
@@ -1477,7 +1509,7 @@ def build_demo_map3d_payload(
                 "cell_match": True,
                 "inside_study_boundary": True,
                 "cell": _cell_summary(assoc),
-                "neighbour_cells": [],
+                "neighbour_cells": assoc_neighbors,
                 "nearest_station_id": stations[nearest_j]["station_id"] if nearest_j is not None else None,
                 "nearest_station_name": stations[nearest_j]["station_name"] if nearest_j is not None else None,
                 "nearest_station_distance_km": round(float(ss[nearest_j]), 3) if nearest_j is not None else None,
@@ -1509,7 +1541,7 @@ def build_demo_map3d_payload(
                 "local_uncovered_cells": int(np.sum(local_uncov)),
                 "local_uncovered_weight": round(float(np.sum(w[local_uncov])), 2),
                 "local_underserved_cells": int(np.sum(local_uncov)),
-                "local_gap_cells": [],
+                "local_gap_cells": local_gap_cells,
                 "optimizer_selected_candidates_in_local_area": sel_cands_local,
                 "rank_by_demand_within_radius": rank_of[i],
                 "station_count": len(stations),

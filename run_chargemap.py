@@ -4,11 +4,19 @@ from __future__ import annotations
 
 import argparse
 import os
+import socket
+import sys
 import webbrowser
 
 import uvicorn
 
 from src.web.overview_app import overview_app
+
+
+def _is_port_in_use(host: str, port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.3)
+        return sock.connect_ex((host, port)) == 0
 
 
 def main() -> None:
@@ -17,6 +25,14 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1", help="Bind host.")
     parser.add_argument("--no-browser", action="store_true", help="Do not automatically open the browser.")
     args = parser.parse_args()
+
+    if _is_port_in_use(args.host, args.port):
+        print(
+            f"\n[ChargeMap] Port {args.port} on {args.host} is already in use. "
+            f"Stop the existing server process or pass --port <port>.\n",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
     os.environ["CHARGEMAP_OVERVIEW_PORT"] = str(args.port)
     url = f"http://{args.host}:{args.port}"
