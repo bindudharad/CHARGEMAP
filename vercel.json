@@ -3,7 +3,6 @@
   "version": 2,
   "functions": {
     "api/index.py": {
-      "runtime": "@vercel/python",
       "maxDuration": 30,
       "includeFiles": "{assets/**,data/synthetic/**,data/processed/boundaries/**,data/processed/grid_cells_500m.geojson,data/processed/roads/tumakuru_roads.geojson,data/processed/real_world/charging_stations/tumakuru_verified_stations.csv,src/web/**}"
     }

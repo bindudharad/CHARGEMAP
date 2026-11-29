@@ -118,7 +118,9 @@ def test_vercel_bundle_includes_verified_stations_and_boots_cleanly(tmp_path: Pa
     import sys
 
     vercel_json = json.loads((PROJECT_ROOT / "vercel.json").read_text(encoding="utf-8"))
-    include_expr = vercel_json["functions"]["api/index.py"]["includeFiles"]
+    fn_cfg = vercel_json["functions"]["api/index.py"]
+    assert "runtime" not in fn_cfg, "vercel.json must not specify invalid @vercel/python runtime"
+    include_expr = fn_cfg["includeFiles"]
     assert "data/processed/real_world/charging_stations/tumakuru_verified_stations.csv" in include_expr
 
     # Expand brace-list {a,b,c} from vercel.json includeFiles
