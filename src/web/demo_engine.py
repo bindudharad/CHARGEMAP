@@ -201,9 +201,23 @@ def load_demo_dataset() -> dict[str, Any]:
         )
 
         # Parse CSV datasets with stable typing and deterministic ordering
+        required_files = [
+            SYNTHETIC_DATA_DIR / "ev_demand.csv",
+            REAL_VERIFIED_STATIONS_PATH,
+            SYNTHETIC_DATA_DIR / "candidate_sites.csv",
+        ]
+        for req_path in required_files:
+            if not req_path.exists():
+                raise FileNotFoundError(
+                    f"Required ChargeMap dataset is missing (no fallback permitted): {req_path}"
+                )
         demand_rows_raw = _read_csv_rows(SYNTHETIC_DATA_DIR / "ev_demand.csv")
         stations_raw = _read_csv_rows(REAL_VERIFIED_STATIONS_PATH)
         candidates_raw = _read_csv_rows(SYNTHETIC_DATA_DIR / "candidate_sites.csv")
+        if not stations_raw:
+            raise ValueError(
+                f"Required verified station dataset is empty: {REAL_VERIFIED_STATIONS_PATH}"
+            )
 
         grid_props_by_id: dict[str, dict[str, Any]] = {}
         grid_geom_by_id: dict[str, dict[str, Any]] = {}
